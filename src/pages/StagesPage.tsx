@@ -30,8 +30,8 @@ export function StagesPage() {
       <p className="body mt-2">Weekly chapters for {fam.baby.nickname}. {PUBLISHED_WEEKS} chapters published; more are on the way.</p>
       <p className="mt-2 text-[12px] leading-relaxed text-mist/90">{CURRICULUM_DISCLAIMER}</p>
 
-      <div className="sticky top-[calc(env(safe-area-inset-top)+8px)] z-20 mt-4 flex justify-end">
-        <button type="button" onClick={() => jump()} className="btn-glass min-h-[40px] px-4 text-[13px]"><Crosshair size={16} /> Jump to current week</button>
+      <div className="mt-4 flex justify-end">
+        <button type="button" onClick={() => jump()} className="btn-glass min-h-[40px] px-4 text-[13px] shadow-soft"><Crosshair size={16} /> Jump to current week</button>
       </div>
 
       <div className="relative mt-4">
@@ -68,7 +68,7 @@ function WeekCard({ week: w, range, isCurrent, isNext, countdown, lessonsDone, o
       {isNext && <div className="border-b border-white/10 bg-white/5 px-4 py-1 text-[11px] font-bold tracking-[0.16em] text-honey">NEXT CHAPTER · {countdown === 0 ? 'starts today' : `in ${countdown} ${countdown === 1 ? 'day' : 'days'}`}</div>}
       <button type="button" onClick={onToggle} className="flex w-full items-center gap-3 p-4 text-left" aria-expanded={expanded}>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 text-[12px] font-semibold"><span style={{ color: c }}>Week {pad2(w.week)}</span><span className="text-mist">· {range}</span></div>
+          <div className="flex flex-wrap items-baseline gap-x-2 text-[12px] font-semibold"><span className="whitespace-nowrap" style={{ color: c }}>Week {pad2(w.week)}</span><span className="whitespace-nowrap text-mist">{range}</span></div>
           <div className="mt-0.5 text-[18px] font-semibold leading-tight text-ivory">{planned ? 'Chapter in development' : w.chapter}</div>
           {!planned && w.skill && w.challenge && (
             <div className="mt-2 space-y-1 text-[13px]">

@@ -119,3 +119,18 @@ revoke all on public.profiles, public.families, public.family_members, public.fa
   public.developmental_observations, public.activity_completions, public.lesson_completions, public.journal_entries,
   public.journal_attachments, public.family_activity_events, public.app_admins, public.beta_access, public.beta_feedback,
   public.data_deletion_requests from anon;
+
+-- Privileges: RLS is not enough — roles also need table GRANT (Data API).
+grant usage on schema public to anon, authenticated;
+
+grant select on table public.curriculum_weeks, public.developmental_skills, public.parenting_lessons,
+  public.activity_definitions, public.app_versions to anon, authenticated;
+
+grant select, insert, update on table public.profiles to authenticated;
+grant select, update on table public.families to authenticated;
+grant select on table public.family_members, public.family_invitations, public.family_activity_events to authenticated;
+grant select, insert, update on table public.baby_profiles to authenticated;
+grant select, insert, update, delete on table public.developmental_observations, public.activity_completions,
+  public.lesson_completions, public.journal_entries, public.journal_attachments to authenticated;
+grant select, insert on table public.beta_feedback, public.data_deletion_requests to authenticated;
+-- app_admins and beta_access stay revoked (admin RPCs only).

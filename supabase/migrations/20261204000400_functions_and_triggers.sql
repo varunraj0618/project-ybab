@@ -71,6 +71,18 @@ returns boolean language sql stable security definer set search_path = public as
   );
 $$;
 
+
+-- Members may rename the family, but cannot raise the two-parent cap or reassign ownership.
+create or replace function public.protect_family_columns()
+returns trigger language plpgsql as $$
+begin
+  new.max_members := old.max_members;
+  new.created_by := old.created_by;
+  return new;
+end $$;
+create trigger t_protect_family before update on public.families
+  for each row execute function public.protect_family_columns();
+
 -- ───────────── Create family + baby (onboarding) ─────────────
 create or replace function public.create_family_with_baby(
   p_display_name text, p_role text, p_family_name text, p_baby_nickname text,
@@ -81,7 +93,10 @@ declare
   v_family uuid;
 begin
   if v_uid is null then raise exception 'Not signed in' using errcode = '28000'; end if;
-  if not public.has_beta_access() then raise exception 'This email is not on the private beta list yet' using errcode = '42501'; end if;
+  -- Invitation-only once any beta_access rows exist; empty list allows the first family to form.
+  if exists (select 1 from public.beta_access) and not public.has_beta_access() then
+    raise exception 'This email is not on the private beta list yet' using errcode = '42501';
+  end if;
   if exists (select 1 from public.family_members where user_id = v_uid) then raise exception 'You already belong to a family' using errcode = '23505'; end if;
   if p_date_of_birth > current_date + 1 then raise exception 'Date of birth cannot be in the future'; end if;
 
