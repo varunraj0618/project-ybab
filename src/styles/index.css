@@ -1,0 +1,72 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ───────── Midnight Nursery design system ───────── */
+:root {
+  --bg: #101119; --bg2: #171824; --glass: #292a3b;
+  --text: #f8f6ff; --text2: #d0cddf;
+  --lavender: #c8b5fa; --mint: #a8e1c5; --honey: #f6d49e; --rose: #f1aeb8; --sky: #afcbea;
+  --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
+  color-scheme: dark;
+}
+html, body, #root { min-height: 100%; background: var(--bg); }
+body {
+  margin: 0; color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', Inter, 'Segoe UI', Roboto, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+::selection { background: rgba(200, 181, 250, .35); }
+
+/* Ambient background: soft colored glows, kept subtle */
+.ambient { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: radial-gradient(120% 80% at 50% -10%, #1d1c30 0%, var(--bg) 55%); }
+.ambient::before, .ambient::after { content: ''; position: absolute; border-radius: 9999px; filter: blur(60px); opacity: .32; }
+.ambient::before { width: 340px; height: 340px; top: -90px; right: -110px; background: var(--lavender); }
+.ambient::after { width: 300px; height: 300px; bottom: 8%; left: -150px; background: var(--sky); opacity: .14; }
+
+@layer components {
+  .glass {
+    position: relative; border-radius: 24px;
+    background: linear-gradient(180deg, rgba(41, 42, 59, .78), rgba(41, 42, 59, .58));
+    border: 1px solid rgba(255, 255, 255, .09);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 12px 32px rgba(0, 0, 0, .35);
+    -webkit-backdrop-filter: blur(22px) saturate(140%); backdrop-filter: blur(22px) saturate(140%);
+  }
+  .glass::before { /* soft top reflection */
+    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .07), transparent 38%);
+  }
+  .glass-strong { @apply glass; background: linear-gradient(180deg, rgba(48, 49, 70, .9), rgba(36, 37, 54, .82)); }
+  .glow-lavender { border-color: rgba(200, 181, 250, .75); box-shadow: 0 0 0 1px rgba(200, 181, 250, .5), 0 0 30px rgba(200, 181, 250, .28), inset 0 1px 0 rgba(255, 255, 255, .1); }
+  .eyebrow { @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-mist; }
+  .h-display { @apply text-[34px] font-bold leading-[1.05] tracking-tight text-ivory; }
+  .h-title { @apply text-[22px] font-semibold leading-tight tracking-tight text-ivory; }
+  .body { @apply text-[15px] leading-relaxed text-mist; }
+  .btn { @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-2xl px-5 text-[15px] font-semibold transition active:scale-[.98] disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lavender; }
+  .btn-primary { @apply btn bg-lavender text-night; }
+  .btn-glass { @apply btn glass text-ivory; }
+  .btn-ghost { @apply btn text-lavender; }
+  .chip { @apply inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[12px] font-medium text-mist; }
+  .input { @apply w-full min-h-[48px] rounded-2xl border border-white/10 bg-night-2/80 px-4 text-[16px] text-ivory placeholder:text-mist/60 focus:border-lavender focus:outline-none focus:ring-2 focus:ring-lavender/40; }
+  .label { @apply mb-1.5 block text-[13px] font-medium text-mist; }
+}
+
+.page { padding: calc(var(--safe-top) + 18px) 18px calc(var(--safe-bottom) + 118px); max-width: 560px; margin: 0 auto; position: relative; z-index: 1; }
+.dock-wrap { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 0 14px calc(var(--safe-bottom) + 12px); pointer-events: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+.skeleton { background: linear-gradient(90deg, rgba(255,255,255,.04), rgba(255,255,255,.1), rgba(255,255,255,.04)); background-size: 200% 100%; animation: shimmer 1.4s infinite; border-radius: 16px; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+}
+
+@media print {
+  body, html, #root { background: #fff !important; }
+  .no-print, .dock-wrap, .ambient { display: none !important; }
+  .print-only { display: block !important; }
+}
+.print-only { display: none; }
