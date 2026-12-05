@@ -37,7 +37,7 @@ Without `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` the app runs in **demo mo
 
 ```
 src/            app (pages, components, data/curriculum, features, lib)
-supabase/       migrations (7, in order), functions/delete-account (Edge Function)
+supabase/       migrations (8, in order), functions/delete-account (Edge Function)
 tests/unit      Vitest unit + component tests
 tests/sql       PGlite tests that run the real migrations and prove family isolation
 scripts/        icon/illustration generators, seed SQL generator, screenshots, security scan

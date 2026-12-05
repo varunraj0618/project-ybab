@@ -12,6 +12,9 @@ Apply the migrations **in order** (SQL editor, `supabase db push`, or the Supaba
 5. `20261204000500_storage.sql` (private buckets `family-photos`, `beta-screenshots`)
 6. `20261204000600_realtime.sql`
 7. `20261204000700_seed_curriculum.sql` (public curriculum only; regenerate with `npm run seed:sql`)
+8. `20261204000800_advisor_fixes.sql` (indexes + redundant policy cleanup from Supabase advisors)
+
+Status: all 8 are applied to `ubyikxxofaydkstwmcrf` and `delete-account` is deployed (Dec 4, 2026).
 
 Deploy the Edge Function: `supabase functions deploy delete-account` (JWT verification on).
 
