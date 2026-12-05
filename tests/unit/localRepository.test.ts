@@ -14,13 +14,18 @@ describe('demo repository (fictional data, device-only)', () => {
     expect(s!.members.length).toBeLessThanOrEqual(2);
     expect(s!.baby.nickname).toBeTruthy();
   });
-  it('records observations, activities and lessons, and logs feed events', async () => {
+  it('records activities and lessons, and logs feed events for the acting parent', async () => {
+    const start = new Date(Date.now() - 1000).toISOString();
+    const { lessons } = await import('../../src/data/lessons');
     const s0 = (await repo.load())!;
-    const before = s0.events.length;
-    await repo.setActivityDone('chest-tummy-time', new Date().toISOString().slice(0, 10), true);
-    await repo.setLessonDone(Object.keys((await import('../../src/data/lessons')).lessonById)[0], true);
+    const lesson = lessons.find((l) => !s0.lessonCompletions.some((c) => c.lessonId === l.id))!;
+    const day = '2026-01-15';
+    await repo.setActivityDone('chest-tummy-time', day, true);
+    await repo.setLessonDone(lesson.id, true);
     const s1 = (await repo.load())!;
-    expect(s1.events.length).toBeGreaterThan(before);
+    expect(s1.activityCompletions.some((c) => c.activityId === 'chest-tummy-time' && c.completedOn === day)).toBe(true);
+    expect(s1.lessonCompletions.some((c) => c.lessonId === lesson.id)).toBe(true);
+    expect(s1.events.some((e) => e.kind === 'lesson_completed' && e.createdAt >= start)).toBe(true);
   });
   it('journal entries can be created, edited and deleted', async () => {
     await repo.saveJournal({ category: 'custom', title: 'Test memory', description: 'x', entryDate: '2026-12-01' });
