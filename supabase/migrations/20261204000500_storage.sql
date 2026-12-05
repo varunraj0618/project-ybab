@@ -17,6 +17,6 @@ create policy family_photos_delete on storage.objects for delete to authenticate
 
 -- beta-screenshots path convention: '<user_id>/<random>.<ext>' — users can upload/read their own only.
 create policy beta_screens_insert on storage.objects for insert to authenticated
-  with check (bucket_id = 'beta-screenshots' and (storage.foldername(name))[1] = auth.uid()::text);
+  with check (bucket_id = 'beta-screenshots' and (storage.foldername(name))[1] = (select auth.uid())::text);
 create policy beta_screens_select on storage.objects for select to authenticated
-  using (bucket_id = 'beta-screenshots' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_app_admin()));
+  using (bucket_id = 'beta-screenshots' and ((storage.foldername(name))[1] = (select auth.uid())::text or public.is_app_admin()));

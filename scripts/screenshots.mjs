@@ -11,15 +11,18 @@ const base = '/project-ybab/';
 mkdirSync(outDir, { recursive: true });
 const chrome = process.env.CHROME_PATH ?? ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(existsSync);
 
-const server = spawn('npx', ['vite', 'preview', '--port', String(port), '--strictPort', '--base', base], { stdio: 'pipe' });
+// Run vite directly (not through npx) in its own process group so the whole tree can be killed afterwards.
+const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', String(port), '--strictPort', '--base', base], { stdio: 'pipe', detached: true });
+const stopServer = () => { try { process.kill(-server.pid, 'SIGTERM'); } catch { /* already gone */ } };
+process.on('exit', stopServer);
 await new Promise((res) => { server.stdout.on('data', (d) => { if (String(d).includes(String(port))) res(); }); setTimeout(res, 6000); });
 
-const shots = (process.env.SHOTS ?? 'today:#/,stages:#/stages,week:#/stages/4').split(',').map((s) => { const [name, hash, scroll] = s.split(':'); return { name, hash, scroll: Number(scroll || 0) }; });
+const shots = (process.env.SHOTS ?? 'welcome:#/welcome,today:#/,stages:#/stages,week:#/stages/4,tracking:#/tracking,journal:#/journal,play:#/play,health:#/health,symptoms:#/health/check,family:#/family,library:#/library,install:#/install').split(',').map((s) => { const [name, hash, scroll] = s.split(':'); return { name, hash, scroll: Number(scroll || 0) }; });
 const browser = await chromium.launch({ executablePath: chrome, args: ['--no-sandbox'] });
 try {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, colorScheme: 'dark', reducedMotion: 'reduce',
     userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
-  await ctx.addInitScript(() => { if (!localStorage.getItem('ybab.mode')) localStorage.setItem('ybab.mode', 'demo'); });
+  await ctx.addInitScript(() => { if (!localStorage.getItem('ybab.mode') && !location.hash.includes('welcome')) localStorage.setItem('ybab.mode', 'demo'); });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -34,5 +37,6 @@ try {
   if (errors.length) console.log('PAGE ERRORS:', errors);
 } finally {
   await browser.close();
-  server.kill();
+  stopServer();
 }
+process.exit(0);

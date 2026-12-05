@@ -74,7 +74,7 @@ $$;
 
 -- Members may rename the family, but cannot raise the two-parent cap or reassign ownership.
 create or replace function public.protect_family_columns()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql set search_path = '' as $$
 begin
   new.max_members := old.max_members;
   new.created_by := old.created_by;
@@ -250,3 +250,6 @@ grant execute on function public.create_family_with_baby(text, text, text, text,
   public.check_family_invitation(text), public.accept_family_invitation(text, text, text), public.revoke_family_invitation(uuid),
   public.delete_my_family_data(), public.admin_overview(), public.admin_set_beta_access(text, text), public.admin_publish_version(text, text),
   public.has_beta_access() to authenticated;
+
+-- Invitation preview (family name only, for a valid unguessable token) is allowed before sign-in.
+grant execute on function public.check_family_invitation(text) to anon;

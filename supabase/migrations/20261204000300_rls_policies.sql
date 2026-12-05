@@ -62,9 +62,9 @@ create policy activity_definitions_admin on public.activity_definitions for all 
 create policy app_versions_read on public.app_versions for select to anon, authenticated using (true);
 
 -- Profiles: yourself, plus people who share a family with you (to show "Mom completed tummy time").
-create policy profiles_select on public.profiles for select to authenticated using (id = auth.uid() or public.shares_family_with(id));
-create policy profiles_insert on public.profiles for insert to authenticated with check (id = auth.uid());
-create policy profiles_update on public.profiles for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
+create policy profiles_select on public.profiles for select to authenticated using (id = (select auth.uid()) or public.shares_family_with(id));
+create policy profiles_insert on public.profiles for insert to authenticated with check (id = (select auth.uid()));
+create policy profiles_update on public.profiles for update to authenticated using (id = (select auth.uid())) with check (id = (select auth.uid()));
 
 -- Families & membership: read if member; name editable by members. Creation/joining only via RPCs.
 create policy families_select on public.families for select to authenticated using (public.is_family_member(id));
@@ -105,12 +105,12 @@ create policy att_delete on public.journal_attachments for delete to authenticat
 create policy events_select on public.family_activity_events for select to authenticated using (public.is_family_member(family_id));
 
 -- Beta feedback: users insert and read their own. Admins read through admin_overview().
-create policy feedback_insert on public.beta_feedback for insert to authenticated with check (user_id = auth.uid());
-create policy feedback_select_own on public.beta_feedback for select to authenticated using (user_id = auth.uid());
+create policy feedback_insert on public.beta_feedback for insert to authenticated with check (user_id = (select auth.uid()));
+create policy feedback_select_own on public.beta_feedback for select to authenticated using (user_id = (select auth.uid()));
 
 -- Deletion requests: own rows only.
-create policy deletion_insert on public.data_deletion_requests for insert to authenticated with check (user_id = auth.uid());
-create policy deletion_select on public.data_deletion_requests for select to authenticated using (user_id = auth.uid());
+create policy deletion_insert on public.data_deletion_requests for insert to authenticated with check (user_id = (select auth.uid()));
+create policy deletion_select on public.data_deletion_requests for select to authenticated using (user_id = (select auth.uid()));
 
 -- app_admins and beta_access: no client policies at all (deny by default). Managed via SECURITY DEFINER RPCs / SQL editor.
 

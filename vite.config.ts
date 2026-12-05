@@ -16,7 +16,22 @@ export default defineConfig(({ mode }) => {
       __APP_VERSION__: JSON.stringify('5.0.0'),
       __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
     },
-    build: { sourcemap: false, target: 'es2020', chunkSizeWarningLimit: 900 },
+    build: {
+      sourcemap: false,
+      target: 'es2020',
+      chunkSizeWarningLimit: 500,
+      rollupOptions: {
+        output: {
+          // Long-lived vendor chunks so app updates don't re-download libraries.
+          manualChunks(id) {
+            if (id.includes('node_modules/@supabase')) return 'vendor-supabase';
+            if (id.includes('node_modules/motion') || id.includes('node_modules/framer-motion')) return 'vendor-motion';
+            if (/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\//.test(id)) return 'vendor-react';
+            if (id.includes('src/data/')) return 'content';
+          },
+        },
+      },
+    },
     test: {
       environment: 'jsdom',
       globals: true,
