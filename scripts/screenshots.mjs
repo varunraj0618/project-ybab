@@ -17,17 +17,22 @@ const stopServer = () => { try { process.kill(-server.pid, 'SIGTERM'); } catch {
 process.on('exit', stopServer);
 await new Promise((res) => { server.stdout.on('data', (d) => { if (String(d).includes(String(port))) res(); }); setTimeout(res, 6000); });
 
-const shots = (process.env.SHOTS ?? 'welcome:#/welcome,today:#/,stages:#/stages,week:#/stages/4,tracking:#/tracking,journal:#/journal,play:#/play,health:#/health,symptoms:#/health/check,family:#/family,library:#/library,install:#/install').split(',').map((s) => { const [name, hash, scroll] = s.split(':'); return { name, hash, scroll: Number(scroll || 0) }; });
+const shots = (process.env.SHOTS ?? 'today:#/,stages:#/stages,week:#/stages/4,tracking:#/tracking,journal:#/journal,play:#/play,health:#/health,symptoms:#/health/check,family:#/family,library:#/library,install:#/install,welcome:#/welcome').split(',').map((s) => { const [name, hash, scroll] = s.split(':'); return { name, hash, scroll: Number(scroll || 0) }; });
 const browser = await chromium.launch({ executablePath: chrome, args: ['--no-sandbox'] });
 try {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, colorScheme: 'dark', reducedMotion: 'reduce',
     userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
   await ctx.addInitScript(() => { if (!localStorage.getItem('ybab.mode') && !location.hash.includes('welcome')) localStorage.setItem('ybab.mode', 'demo'); });
+  let first = true;
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   for (const s of shots) {
+    if (s.hash.includes('welcome')) await page.evaluate(() => localStorage.removeItem('ybab.mode'));
     await page.goto(`http://localhost:${port}${base}${s.hash}`, { waitUntil: 'networkidle' });
+    // Hash changes are same-document navigations; reload so each screen starts fresh (and welcome leaves demo mode).
+    if (!first || s.hash.includes('welcome')) await page.reload({ waitUntil: 'networkidle' });
+    first = false;
     await page.waitForTimeout(900);
     if (s.scroll) { await page.evaluate((y) => window.scrollTo(0, y), s.scroll); await page.waitForTimeout(400); }
     const file = `${outDir}/${prefix}${s.name}.png`;
