@@ -98,6 +98,42 @@ export const activities: ActivityDefinition[] = [
     steps: ['Choose a mild part of the day and dress your baby appropriately.', 'Point out and name things you see.', 'Keep your baby shaded from direct sun.'],
     safety: ['Use a stroller or carrier according to the manufacturer’s instructions, keeping your baby’s face visible.'],
   },
+  {
+    id: 'toy-batting', title: 'Bat the toy', category: 'visual-tracking', illustration: 'bunny', accent: 'mint',
+    benefit: 'Practices swinging an arm toward something interesting — aim comes later.', duration: '2–3 minutes',
+    steps: ['Lay your baby on their back on a firm, safe surface.', 'Hold a light, colorful toy just within reach, off to one side.', 'Wait for a swipe. Cheer softly, then offer the other side.'],
+    safety: [SUPERVISE, 'Use a toy too big to fit in the mouth, with no small or loose parts.', 'Do not tie toys to the crib or leave anything over the sleep space.', STOP],
+  },
+  {
+    id: 'offered-rattle', title: 'Offer a rattle', category: 'gentle-movement', illustration: 'owl', accent: 'sky',
+    benefit: 'Holding a toy placed in the hand builds grasp and attention.', duration: '1–3 minutes',
+    steps: ['Choose a light rattle or ring your baby can wrap fingers around.', 'Place it in the palm and let your baby hold it — do not force a grip.', 'If it drops, that is part of the game. Offer it again once or twice, then rest.'],
+    safety: [SUPERVISE, 'Toys should be too large to choke on and free of strings, buttons and loose pieces.', STOP],
+  },
+  {
+    id: 'chuckle-play', title: 'Try for a chuckle', category: 'face-to-face', illustration: 'bird', accent: 'sky',
+    benefit: 'Silly faces and gentle peek-a-boo invite early chuckles and back-and-forth play.', duration: '2–4 minutes',
+    steps: ['Get face to face when your baby is calm and alert.', 'Try one gentle game: a slow peek-a-boo, a raspberry sound, or a silly face.', 'Pause and watch. A smile or little chuckle is a full reply — copy it and take another turn.'],
+    safety: [SUPERVISE, 'Keep it gentle. Loud surprises and vigorous bouncing are not needed.', STOP],
+  },
+  {
+    id: 'forearm-tummy', title: 'Forearm push practice', category: 'tummy-time', illustration: 'elephant', accent: 'sky',
+    benefit: 'Builds the shoulder and chest strength used to push up on elbows.', duration: '1–3 minutes, a few times a day',
+    steps: ['Place your baby on their tummy on a firm mat.', 'Lie in front and talk so they want to look up.', 'A small rolled towel under the chest can help them rest on their forearms. Remove it as they get stronger.'],
+    safety: [SUPERVISE, 'Only while your baby is awake. If they roll or tire, move them to their back.', 'Stop swaddling for sleep once your baby is rolling or trying to roll.', STOP],
+  },
+  {
+    id: 'safe-mouthing', title: 'Supervised mouthing', category: 'gentle-movement', illustration: 'duckling', accent: 'honey',
+    benefit: 'Hands and safe teethers are how babies explore texture — a learning activity, not a problem to stop.', duration: '2–5 minutes',
+    steps: ['Wash your hands and offer a clean finger or a solid teether made for infants.', 'Let your baby bring it to their mouth. Name what they feel: “cold,” “bumpy,” “smooth.”', 'Take it away when the session ends and wash it.'],
+    safety: [SUPERVISE, 'No amber necklaces, numbing gels, small parts, or anything that can break off.', 'Do not offer water, juice, ice, or foods unless your pediatrician has said your baby is ready.', STOP],
+  },
+  {
+    id: 'voice-beside', title: 'Voice from the side', category: 'talk-sing', illustration: 'teddy', accent: 'honey',
+    benefit: 'Turning toward a familiar voice is an early listening skill.', duration: '1–2 minutes',
+    steps: ['With your baby calm, speak softly from one side, just out of view.', 'Use their name and a short phrase: “Hi, I am over here.”', 'Watch for a still, a look, or a head turn. Then switch sides.'],
+    safety: ['Use a normal, gentle voice — never a loud sound next to the ear.', STOP],
+  },
 ];
 
 export const activityById = Object.fromEntries(activities.map((a) => [a.id, a])) as Record<string, ActivityDefinition>;

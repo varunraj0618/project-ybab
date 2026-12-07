@@ -7,9 +7,12 @@ import { healthGuides, EMERGENCY_SIGNS } from '../../src/data/health';
 import { skillById } from '../../src/data/skills';
 
 describe('curriculum content', () => {
-  it('has 52 weeks with weeks 1–13 published', () => {
+  it('has 52 weeks with weeks 1–20 published', () => {
     expect(curriculum).toHaveLength(TOTAL_WEEKS);
-    expect(PUBLISHED_WEEKS).toBeGreaterThanOrEqual(13);
+    expect(PUBLISHED_WEEKS).toBeGreaterThanOrEqual(20);
+    expect(curriculum.filter((w) => w.status === 'published').map((w) => w.week)).toEqual(
+      Array.from({ length: PUBLISHED_WEEKS }, (_, i) => i + 1),
+    );
     curriculum.forEach((w, i) => expect(w.week).toBe(i + 1));
   });
   it('every reference id resolves to an allowed, https source', () => {

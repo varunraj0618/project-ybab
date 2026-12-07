@@ -309,6 +309,123 @@ export const lessons: ParentingLesson[] = [
     safety: ['Between visits, call your pediatrician whenever you are worried. For emergencies, call 911.'],
     references: ['hc-well-child', 'cdc-2m', 'cdc-4m'],
   },
+  {
+    id: 'batting-and-reaching', title: 'Batting and early reaching', category: 'physical', readMinutes: 4, cover: 'bunny', accent: 'mint',
+    summary: 'Swinging at a toy is purposeful movement, even when the hand misses.',
+    explanation: [
+      'By about 4 months, CDC lists “uses his arm to swing at toys” and “holds a toy when you put it in his hand” among things most babies do. Reaching out and grabbing on purpose is listed later, around 6 months.',
+      'A miss still counts. Your baby is learning where their arm is and how far the toy sits.',
+    ],
+    guidance: [
+      'Offer a light toy just within reach during awake floor time, then the other side.',
+      'Place a toy in the palm and let your baby hold it. If it drops, offer it again once.',
+      'Celebrate the swipe. Accuracy is not the goal yet.',
+    ],
+    safety: [
+      'Stay with your baby. Use toys that are too big to choke on and have no small or loose parts.',
+      'Do not hang toys over the crib or tie anything to the sleep space.',
+    ],
+    references: ['cdc-4m', 'cdc-6m', 'hc-movement-0-3'],
+  },
+  {
+    id: 'rolling-safety', title: 'Rolling and safe surfaces', category: 'safety', readMinutes: 4, cover: 'elephant', accent: 'sky',
+    summary: 'Babies can roll earlier than you expect. Treat every surface as if a roll could happen today.',
+    explanation: [
+      'CDC lists rolling from tummy to back among things most babies do by 6 months. Some babies roll sooner, sometimes during tummy time, with little warning.',
+      'A baby who can roll needs a sleep space where rolling is safe: flat on the back, in their own crib or bassinet, with nothing soft around them.',
+    ],
+    guidance: [
+      'Stop swaddling as soon as your baby shows signs of rolling or trying to roll.',
+      'Keep one hand on your baby during diaper changes. Never leave them on a bed, couch, or changing table.',
+      'If they roll during tummy time, that session is done — place them on their back to rest.',
+    ],
+    safety: [
+      'Back to sleep, every sleep, on a firm flat surface with no pillows, blankets, bumpers, or positioners.',
+      'Do not use wedges or inclined products to “keep them from rolling.”',
+    ],
+    references: ['cdc-6m', 'hc-safe-sleep', 'nih-safe-to-sleep'],
+  },
+  {
+    id: 'safe-toys-and-mouthing', title: 'Safe toys once hands get busy', category: 'safety', readMinutes: 4, cover: 'owl', accent: 'sky',
+    summary: 'A stronger grasp means toys go to the mouth. Choose them as if they will.',
+    explanation: [
+      'Holding a toy, bringing hands to the mouth, and later putting objects in the mouth are how babies learn. CDC lists holding an offered toy and hands-to-mouth by about 4 months, and mouthing objects to explore by about 6 months.',
+      'Anything your baby can grab should be safe to mouth.',
+    ],
+    guidance: [
+      'Pick light rattles and teethers made for infants, too large to fit entirely in the mouth.',
+      'Check for cracks, loose pieces, long strings, and small parts before every play.',
+      'Wash toys that have been mouthed.',
+    ],
+    safety: [
+      'Skip amber necklaces, teething jewelry, and anything that can break into pieces.',
+      'Never leave your baby alone with a toy.',
+    ],
+    references: ['cdc-4m', 'cdc-6m', 'mp-newborn-care'],
+  },
+  {
+    id: 'chuckles-and-social-play', title: 'Chuckles and social play', category: 'emotional', readMinutes: 3, cover: 'bird', accent: 'sky',
+    summary: 'A little chuckle is a conversation. Full laughs often come a bit later.',
+    explanation: [
+      'CDC lists two social milestones around 4 months: smiling on their own to get your attention, and chuckling — not yet a full laugh — when you try to make them laugh. Laughing is listed by about 6 months.',
+      'Your baby may also look, move, or make a sound to keep you playing. That is them running the game.',
+    ],
+    guidance: [
+      'Try one gentle game at a time: peek-a-boo, a silly face, or copying their sound.',
+      'Pause after your turn so they can answer with a smile, wiggle, or chuckle.',
+      'If they look away, the game is over for now. Try again when they are fresh.',
+    ],
+    safety: ['Keep play gentle. If you feel frustrated by crying, put your baby safely in the crib and take a short break. Never shake a baby.'],
+    references: ['cdc-4m', 'cdc-6m', 'hc-social-0-3'],
+  },
+  {
+    id: 'four-month-well-visit', title: 'The 4-month well visit', category: 'wellbeing', readMinutes: 4, cover: 'fox', accent: 'honey',
+    summary: 'This visit is for growth, development questions, and the vaccines your pediatrician recommends — plus your questions.',
+    explanation: [
+      'Around 4 months, most families have a well-baby visit. Your pediatrician looks at growth, feeding, sleep, and development, and offers the vaccines on your baby’s schedule.',
+      'CDC’s 4-month milestone list is a guide to what most babies do by this age, not a test your baby has to pass on a birthday.',
+    ],
+    guidance: [
+      'Bring notes: feeds, diapers, sleep, new sounds, and anything that worries you.',
+      'Ask about skills you have not seen yet, and about any skill your baby used to do and has stopped.',
+      'Ask when to call about fever now that your baby is past the newborn months.',
+    ],
+    safety: ['Call your pediatrician between visits if you are worried. If your baby is struggling to breathe, unresponsive, or looks very ill, call 911.'],
+    references: ['cdc-4m', 'hc-well-child', 'hc-fever'],
+  },
+  {
+    id: 'drooling-and-chewing', title: 'Drooling and chewing on hands', category: 'physical', readMinutes: 3, cover: 'duckling', accent: 'honey',
+    summary: 'Wet chins and fist-chewing are common long before the first tooth.',
+    explanation: [
+      'Bringing hands to the mouth is a 4-month CDC milestone. Extra drool often shows up in these months as babies mouth their hands and, later, toys. It does not always mean a tooth is coming.',
+      'First teeth often arrive later. Your pediatrician can look if you are unsure.',
+    ],
+    guidance: [
+      'Offer a clean finger or a solid infant teether to mouth while you watch.',
+      'Pat drool dry so the chin does not get sore. A fragrance-free balm is fine if the skin looks irritated.',
+      'Keep feeds and the bigger picture in mind: drool alone is not a reason to start other foods or drinks.',
+    ],
+    safety: [
+      'Do not use numbing gels, amber necklaces, or home remedies unless your pediatrician recommends them.',
+      'Babies are not ready for water, juice, or solid foods for about the first 6 months — ask your pediatrician before offering anything besides breast milk or formula.',
+    ],
+    references: ['cdc-4m', 'hc-responsive-feeding', 'hc-feeding'],
+  },
+  {
+    id: 'finding-your-voice', title: 'Turning toward your voice', category: 'vision-hearing', readMinutes: 3, cover: 'teddy', accent: 'honey',
+    summary: 'Looking for the person who is talking is a listening milestone, not a party trick.',
+    explanation: [
+      'CDC lists “turns head towards the sound of your voice” among things most babies do by 4 months, along with cooing and making sounds back when you talk.',
+      'Some babies turn consistently earlier, some later. A baby who does not startle to sounds, or who has stopped responding to voices, deserves a conversation with your pediatrician.',
+    ],
+    guidance: [
+      'Talk from the side during calm, alert time and watch for a still, a look, or a turn.',
+      'Keep everyday noise down so your voice is easy to find. Narrate what you are doing.',
+      'Read and sing even when your baby does not “answer” yet. Hearing language still counts.',
+    ],
+    safety: ['Use ordinary voices. Very loud sounds close to the ear are not a test and can be uncomfortable.'],
+    references: ['cdc-4m', 'hc-hearing', 'cdc-2m'],
+  },
 ];
 
 export const lessonById = Object.fromEntries(lessons.map((l) => [l.id, l])) as Record<string, ParentingLesson>;

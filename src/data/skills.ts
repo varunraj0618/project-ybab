@@ -26,6 +26,12 @@ export const skills: DevelopmentalSkill[] = [
   { id: 'conversation-turns', name: 'Back-and-forth sounds', category: 'communication', description: 'Makes sounds back when you talk.', lookFor: 'Coos in response to your voice, then pausing for you.' },
   { id: 'steady-head', name: 'Steadier head when held', category: 'physical', description: 'Holds head steady without support when held.', lookFor: 'Less wobble when held upright on your shoulder.' },
   { id: 'hands-to-mouth', name: 'Hands to mouth', category: 'fine-motor', description: 'Brings hands to mouth.', lookFor: 'Sucking on fists or fingers, exploring with hands.' },
+  { id: 'swing-at-toys', name: 'Swinging at toys', category: 'gross-motor', description: 'Uses an arm to swing at toys.', lookFor: 'A swipe or bat toward a toy held nearby. Aim gets better later.' },
+  { id: 'holds-offered-toy', name: 'Holding an offered toy', category: 'fine-motor', description: 'Holds a toy when you put it in their hand.', lookFor: 'Fingers closing around a rattle or ring placed in the palm.' },
+  { id: 'early-chuckle', name: 'Early chuckles', category: 'social-emotional', description: 'Chuckles when you try to make them laugh.', lookFor: 'A little chuckle during play with you — not yet a full belly laugh.' },
+  { id: 'smiles-for-attention', name: 'Smiles to get attention', category: 'social-emotional', description: 'Smiles on their own to get your attention.', lookFor: 'A smile aimed at you, as if inviting you into the game.' },
+  { id: 'forearm-push', name: 'Pushing up on forearms', category: 'physical', description: 'Pushes up onto elbows or forearms during tummy time.', lookFor: 'Chest lifting off the floor, weight on the forearms, head up.' },
+  { id: 'turns-to-voice', name: 'Turning toward a voice', category: 'vision-hearing', description: 'Turns the head toward the sound of your voice.', lookFor: 'Looking or turning when you speak from one side.' },
 ];
 
 export const skillById = Object.fromEntries(skills.map((s) => [s.id, s])) as Record<string, DevelopmentalSkill>;

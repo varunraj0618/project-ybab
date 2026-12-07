@@ -6,7 +6,7 @@ A private, installable (PWA) newborn and infant development companion for two pa
 
 - **Live:** https://varunraj0618.github.io/project-ybab/
 - **Today** – age, this week's chapter, today's activities, family feed, urgent signs
-- **Stages** – 52-week timeline (weeks 1–13 published, 14–52 planned) with week guides
+- **Stages** – 52-week timeline (weeks 1–20 published, 21–52 planned) with week guides
 - **Tracking** – developmental observations (observed / not yet / unsure) and CDC milestone checkpoints
 - **Journal (Magic Memories)** – shared memories with private photos
 - **Library, Play studio** (high-contrast cards, full-screen viewer, print), **Health center** + symptom observation tool
