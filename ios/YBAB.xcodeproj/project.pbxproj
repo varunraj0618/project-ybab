@@ -19,23 +19,24 @@
 		A1000000000000000000004A /* LiveActivityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000049 /* LiveActivityManager.swift */; };
 		A1000000000000000000004E /* MainTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000004D /* MainTabView.swift */; };
 		A10000000000000000000052 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000051 /* Models.swift */; };
-		A10000000000000000000056 /* SupabaseAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000055 /* SupabaseAPI.swift */; };
-		A1000000000000000000005A /* SupabaseConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000059 /* SupabaseConfig.swift */; };
-		A1000000000000000000005E /* YBABApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000005D /* YBABApp.swift */; };
-		A1000000000000000000006A /* BabyFeedActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000069 /* BabyFeedActivityAttributes.swift */; };
-		A1000000000000000000006E /* LiquidGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000006D /* LiquidGlass.swift */; };
-		A10000000000000000000072 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000071 /* Theme.swift */; };
-		A10000000000000000000063 /* BabyFeedLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000061 /* BabyFeedLiveActivity.swift */; };
-		A10000000000000000000067 /* YBABWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000065 /* YBABWidgetBundle.swift */; };
-		A1000000000000000000006B /* BabyFeedActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000069 /* BabyFeedActivityAttributes.swift */; };
-		A1000000000000000000006F /* LiquidGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000006D /* LiquidGlass.swift */; };
-		A10000000000000000000073 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000071 /* Theme.swift */; };
-		A10000000000000000000078 /* YBABTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000075 /* YBABTests.swift */; };
-		A10000000000000000000079 /* AgeMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000025 /* AgeMath.swift */; };
-		A1000000000000000000007A /* ContentLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000031 /* ContentLibrary.swift */; };
-		A1000000000000000000007B /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000051 /* Models.swift */; };
-		A1000000000000000000007C /* FamilyModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000003D /* FamilyModels.swift */; };
-		A1000000000000000000007D /* AdaptiveLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000021 /* AdaptiveLayout.swift */; };
+		A10000000000000000000056 /* ScreenChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000055 /* ScreenChrome.swift */; };
+		A1000000000000000000005A /* SupabaseAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000059 /* SupabaseAPI.swift */; };
+		A1000000000000000000005E /* SupabaseConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000005D /* SupabaseConfig.swift */; };
+		A10000000000000000000062 /* YBABApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000061 /* YBABApp.swift */; };
+		A1000000000000000000006E /* BabyFeedActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000006D /* BabyFeedActivityAttributes.swift */; };
+		A10000000000000000000072 /* LiquidGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000071 /* LiquidGlass.swift */; };
+		A10000000000000000000076 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000075 /* Theme.swift */; };
+		A10000000000000000000067 /* BabyFeedLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000065 /* BabyFeedLiveActivity.swift */; };
+		A1000000000000000000006B /* YBABWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000069 /* YBABWidgetBundle.swift */; };
+		A1000000000000000000006F /* BabyFeedActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000006D /* BabyFeedActivityAttributes.swift */; };
+		A10000000000000000000073 /* LiquidGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000071 /* LiquidGlass.swift */; };
+		A10000000000000000000077 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000075 /* Theme.swift */; };
+		A1000000000000000000007C /* YBABTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000079 /* YBABTests.swift */; };
+		A1000000000000000000007D /* AgeMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000025 /* AgeMath.swift */; };
+		A1000000000000000000007E /* ContentLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000031 /* ContentLibrary.swift */; };
+		A1000000000000000000007F /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000051 /* Models.swift */; };
+		A10000000000000000000080 /* FamilyModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000003D /* FamilyModels.swift */; };
+		A10000000000000000000081 /* AdaptiveLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000021 /* AdaptiveLayout.swift */; };
 		A1000000000000000000001D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000001C /* Assets.xcassets */; };
 		A100000000000000000000AB /* content.json in Resources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000AA /* content.json */; };
 		A100000000000000000000AC /* content.json in Resources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000AA /* content.json */; };
@@ -85,15 +86,16 @@
 		A10000000000000000000049 /* LiveActivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityManager.swift; sourceTree = "<group>"; };
 		A1000000000000000000004D /* MainTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabView.swift; sourceTree = "<group>"; };
 		A10000000000000000000051 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
-		A10000000000000000000055 /* SupabaseAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseAPI.swift; sourceTree = "<group>"; };
-		A10000000000000000000059 /* SupabaseConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseConfig.swift; sourceTree = "<group>"; };
-		A1000000000000000000005D /* YBABApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YBABApp.swift; sourceTree = "<group>"; };
-		A10000000000000000000061 /* BabyFeedLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BabyFeedLiveActivity.swift; sourceTree = "<group>"; };
-		A10000000000000000000065 /* YBABWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YBABWidgetBundle.swift; sourceTree = "<group>"; };
-		A10000000000000000000069 /* BabyFeedActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BabyFeedActivityAttributes.swift; sourceTree = "<group>"; };
-		A1000000000000000000006D /* LiquidGlass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiquidGlass.swift; sourceTree = "<group>"; };
-		A10000000000000000000071 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
-		A10000000000000000000075 /* YBABTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YBABTests.swift; sourceTree = "<group>"; };
+		A10000000000000000000055 /* ScreenChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenChrome.swift; sourceTree = "<group>"; };
+		A10000000000000000000059 /* SupabaseAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseAPI.swift; sourceTree = "<group>"; };
+		A1000000000000000000005D /* SupabaseConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseConfig.swift; sourceTree = "<group>"; };
+		A10000000000000000000061 /* YBABApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YBABApp.swift; sourceTree = "<group>"; };
+		A10000000000000000000065 /* BabyFeedLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BabyFeedLiveActivity.swift; sourceTree = "<group>"; };
+		A10000000000000000000069 /* YBABWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YBABWidgetBundle.swift; sourceTree = "<group>"; };
+		A1000000000000000000006D /* BabyFeedActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BabyFeedActivityAttributes.swift; sourceTree = "<group>"; };
+		A10000000000000000000071 /* LiquidGlass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiquidGlass.swift; sourceTree = "<group>"; };
+		A10000000000000000000075 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		A10000000000000000000079 /* YBABTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YBABTests.swift; sourceTree = "<group>"; };
 		A100000000000000000000F1 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A100000000000000000000F2 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -143,9 +145,10 @@
 				A10000000000000000000049 /* LiveActivityManager.swift */,
 				A1000000000000000000004D /* MainTabView.swift */,
 				A10000000000000000000051 /* Models.swift */,
-				A10000000000000000000055 /* SupabaseAPI.swift */,
-				A10000000000000000000059 /* SupabaseConfig.swift */,
-				A1000000000000000000005D /* YBABApp.swift */,
+				A10000000000000000000055 /* ScreenChrome.swift */,
+				A10000000000000000000059 /* SupabaseAPI.swift */,
+				A1000000000000000000005D /* SupabaseConfig.swift */,
+				A10000000000000000000061 /* YBABApp.swift */,
 				A1000000000000000000001C /* Assets.xcassets */,
 				A100000000000000000000AD /* Resources */,
 				A100000000000000000000F1 /* Info.plist */,
@@ -164,8 +167,8 @@
 		A1000000000000000000000F /* YBABWidget */ = {
 			isa = PBXGroup;
 			children = (
-				A10000000000000000000061 /* BabyFeedLiveActivity.swift */,
-				A10000000000000000000065 /* YBABWidgetBundle.swift */,
+				A10000000000000000000065 /* BabyFeedLiveActivity.swift */,
+				A10000000000000000000069 /* YBABWidgetBundle.swift */,
 				A100000000000000000000F2 /* Info.plist */,
 			);
 			path = YBABWidget;
@@ -174,9 +177,9 @@
 		A10000000000000000000010 /* Shared */ = {
 			isa = PBXGroup;
 			children = (
-				A10000000000000000000069 /* BabyFeedActivityAttributes.swift */,
-				A1000000000000000000006D /* LiquidGlass.swift */,
-				A10000000000000000000071 /* Theme.swift */,
+				A1000000000000000000006D /* BabyFeedActivityAttributes.swift */,
+				A10000000000000000000071 /* LiquidGlass.swift */,
+				A10000000000000000000075 /* Theme.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -184,7 +187,7 @@
 		A100000000000000000000A6 /* YBABTests */ = {
 			isa = PBXGroup;
 			children = (
-				A10000000000000000000075 /* YBABTests.swift */,
+				A10000000000000000000079 /* YBABTests.swift */,
 			);
 			path = YBABTests;
 			sourceTree = "<group>";
@@ -282,27 +285,28 @@
 			A1000000000000000000004A /* LiveActivityManager.swift in Sources */,
 			A1000000000000000000004E /* MainTabView.swift in Sources */,
 			A10000000000000000000052 /* Models.swift in Sources */,
-			A10000000000000000000056 /* SupabaseAPI.swift in Sources */,
-			A1000000000000000000005A /* SupabaseConfig.swift in Sources */,
-			A1000000000000000000005E /* YBABApp.swift in Sources */,
-			A1000000000000000000006A /* BabyFeedActivityAttributes.swift in Sources */,
-			A1000000000000000000006E /* LiquidGlass.swift in Sources */,
-			A10000000000000000000072 /* Theme.swift in Sources */,
+			A10000000000000000000056 /* ScreenChrome.swift in Sources */,
+			A1000000000000000000005A /* SupabaseAPI.swift in Sources */,
+			A1000000000000000000005E /* SupabaseConfig.swift in Sources */,
+			A10000000000000000000062 /* YBABApp.swift in Sources */,
+			A1000000000000000000006E /* BabyFeedActivityAttributes.swift in Sources */,
+			A10000000000000000000072 /* LiquidGlass.swift in Sources */,
+			A10000000000000000000076 /* Theme.swift in Sources */,
 		); runOnlyForDeploymentPostprocessing = 0; };
 		A10000000000000000000005 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (
-			A10000000000000000000063 /* BabyFeedLiveActivity.swift in Sources */,
-			A10000000000000000000067 /* YBABWidgetBundle.swift in Sources */,
-			A1000000000000000000006B /* BabyFeedActivityAttributes.swift in Sources */,
-			A1000000000000000000006F /* LiquidGlass.swift in Sources */,
-			A10000000000000000000073 /* Theme.swift in Sources */,
+			A10000000000000000000067 /* BabyFeedLiveActivity.swift in Sources */,
+			A1000000000000000000006B /* YBABWidgetBundle.swift in Sources */,
+			A1000000000000000000006F /* BabyFeedActivityAttributes.swift in Sources */,
+			A10000000000000000000073 /* LiquidGlass.swift in Sources */,
+			A10000000000000000000077 /* Theme.swift in Sources */,
 		); runOnlyForDeploymentPostprocessing = 0; };
 		A100000000000000000000A2 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (
-			A10000000000000000000078 /* YBABTests.swift in Sources */,
-			A10000000000000000000079 /* AgeMath.swift in Sources */,
-			A1000000000000000000007A /* ContentLibrary.swift in Sources */,
-			A1000000000000000000007B /* Models.swift in Sources */,
-			A1000000000000000000007C /* FamilyModels.swift in Sources */,
-			A1000000000000000000007D /* AdaptiveLayout.swift in Sources */,
+			A1000000000000000000007C /* YBABTests.swift in Sources */,
+			A1000000000000000000007D /* AgeMath.swift in Sources */,
+			A1000000000000000000007E /* ContentLibrary.swift in Sources */,
+			A1000000000000000000007F /* Models.swift in Sources */,
+			A10000000000000000000080 /* FamilyModels.swift in Sources */,
+			A10000000000000000000081 /* AdaptiveLayout.swift in Sources */,
 		); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
