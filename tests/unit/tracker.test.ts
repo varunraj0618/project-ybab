@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  displayQuantity, formatDuration, formatElapsed, isBottle, isNursing, lastDiaper, lastFeed,
-  mlToOz, ozToMl, parseQuantityToMl, summarizeDay, summarizeRange,
+  displayQuantity, formatDuration, formatElapsed, isBottle, isNursing, lastDiaper, lastFeed, lastPump,
+  mlToOz, ozToMl, parseQuantityToMl, pumpTotalMl, summarizeDay, summarizeRange, weekDays,
 } from '../../src/features/tracker/trackerMath';
-import type { DiaperLog, FeedLog } from '../../src/types';
+import type { DiaperLog, FeedLog, PumpLog } from '../../src/types';
 import { isValidPassword } from '../../src/features/auth/password';
 
 const feed = (partial: Partial<FeedLog> & Pick<FeedLog, 'id' | 'startedAt' | 'feedType'>): FeedLog => ({
@@ -12,6 +12,10 @@ const feed = (partial: Partial<FeedLog> & Pick<FeedLog, 'id' | 'startedAt' | 'fe
 });
 const diaper = (partial: Partial<DiaperLog> & Pick<DiaperLog, 'id' | 'changedAt' | 'diaperType'>): DiaperLog => ({
   babyId: 'b', createdBy: 'u', createdByName: 'Alex', notes: '', createdAt: partial.changedAt, updatedAt: partial.changedAt, ...partial,
+});
+const pump = (partial: Partial<PumpLog> & Pick<PumpLog, 'id' | 'startedAt'>): PumpLog => ({
+  babyId: 'b', createdBy: 'u', createdByName: 'Sam', endedAt: null, durationSeconds: null,
+  leftMl: null, rightMl: null, totalMl: null, notes: '', createdAt: partial.startedAt, updatedAt: partial.startedAt, ...partial,
 });
 
 describe('tracker math', () => {
@@ -70,6 +74,23 @@ describe('tracker math', () => {
     expect(week).toHaveLength(7);
     expect(week[6].feedCount).toBe(3);
     expect(week[5].feedCount).toBe(1);
+  });
+
+  it('summarizes pump volume and sessions for a day', () => {
+    const day = new Date(2026, 11, 19, 18, 0, 0);
+    const pumps = [
+      pump({ id: 'p1', startedAt: new Date(2026, 11, 19, 6, 0).toISOString(), leftMl: 40, rightMl: 35, totalMl: 75, durationSeconds: 900 }),
+      pump({ id: 'p2', startedAt: new Date(2026, 11, 19, 10, 0).toISOString(), leftMl: 30, rightMl: 20 }),
+      pump({ id: 'p3', startedAt: new Date(2026, 11, 18, 9, 0).toISOString(), totalMl: 50 }),
+    ];
+    expect(pumpTotalMl(pumps[1])).toBe(50);
+    expect(lastPump(pumps)?.id).toBe('p2');
+    const s = summarizeDay([], [], day, pumps);
+    expect(s.pumpCount).toBe(2);
+    expect(s.pumpMl).toBe(125);
+    expect(s.pumpLeftMl).toBe(70);
+    expect(weekDays(day)).toHaveLength(7);
+    expect(weekDays(day)[0].getDay()).toBe(0);
   });
 
   it('requires passwords of at least 8 characters', () => {

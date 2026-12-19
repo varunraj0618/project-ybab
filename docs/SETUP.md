@@ -14,8 +14,9 @@ Apply the migrations **in order** (SQL editor, `supabase db push`, or the Supaba
 7. `20261204000700_seed_curriculum.sql` (public curriculum only; regenerate with `npm run seed:sql`)
 8. `20261204000800_advisor_fixes.sql` (indexes + redundant policy cleanup from Supabase advisors)
 9. `20261219000900_feed_diaper_tracker.sql` (feeds & diapers tables, family RLS, realtime)
+10. `20261219001000_pump_logs.sql` (pump sessions with left/right/total mL, family RLS, realtime)
 
-Status: migrations 1–8 are applied to `ubyikxxofaydkstwmcrf` and `delete-account` is deployed (Dec 4, 2026). Apply migration 9 before using the Tracker tab or the iOS app against the live project.
+Status: migrations 1–8 are applied to `ubyikxxofaydkstwmcrf` and `delete-account` is deployed (Dec 4, 2026). Apply migrations 9 and 10 before using the Tracker tab or the iOS app against the live project. Migration 10 is required for pump logging.
 
 Deploy the Edge Function: `supabase functions deploy delete-account` (JWT verification on).
 

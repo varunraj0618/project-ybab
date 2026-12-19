@@ -1,5 +1,5 @@
 import type { Repository, InvitationStatus } from './repository';
-import type { AdminOverview, DiaperInput, DiaperLog, FamilyEvent, FamilyEventKind, FamilyState, FeedInput, FeedLog, JournalEntry, ParentRole } from '../../types';
+import type { AdminOverview, DiaperInput, DiaperLog, FamilyEvent, FamilyEventKind, FamilyState, FeedInput, FeedLog, JournalEntry, ParentRole, PumpInput, PumpLog } from '../../types';
 import { createDemoState, DEMO_DAD, DEMO_MOM } from './demoSeed';
 import { uid, randomToken } from '../../lib/ids';
 import { calculateAge, toISODate } from '../../lib/age';
@@ -32,6 +32,7 @@ export class LocalRepository implements Repository {
         const parsed = JSON.parse(raw) as DemoStore;
         parsed.state.feedLogs = parsed.state.feedLogs ?? [];
         parsed.state.diaperLogs = parsed.state.diaperLogs ?? [];
+        parsed.state.pumpLogs = parsed.state.pumpLogs ?? [];
         return parsed;
       } catch { /* reseed below */ }
     }
@@ -205,6 +206,41 @@ export class LocalRepository implements Repository {
 
   async deleteDiaper(id: string) {
     this.mutate((s) => { s.state.diaperLogs = s.state.diaperLogs.filter((d) => d.id !== id); });
+  }
+
+  async savePump(input: PumpInput) {
+    this.mutate((s) => {
+      const a = this.actor(s);
+      const nowIso = this.now().toISOString();
+      let duration = input.durationSeconds ?? null;
+      if (duration == null && input.endedAt) {
+        duration = Math.max(0, Math.round((new Date(input.endedAt).getTime() - new Date(input.startedAt).getTime()) / 1000));
+      }
+      const leftMl = input.leftMl ?? null;
+      const rightMl = input.rightMl ?? null;
+      const totalMl = input.totalMl ?? (leftMl != null || rightMl != null ? (leftMl ?? 0) + (rightMl ?? 0) : null);
+      const existing = input.id ? s.state.pumpLogs.find((p) => p.id === input.id) : undefined;
+      if (existing) {
+        Object.assign(existing, {
+          startedAt: input.startedAt, endedAt: input.endedAt ?? null, durationSeconds: duration,
+          leftMl, rightMl, totalMl, notes: input.notes ?? '', updatedAt: nowIso,
+        });
+      } else {
+        const rec: PumpLog = {
+          id: uid(), babyId: s.state.baby.id, createdBy: a.userId, createdByName: a.displayName,
+          startedAt: input.startedAt, endedAt: input.endedAt ?? null, durationSeconds: duration,
+          leftMl, rightMl, totalMl, notes: input.notes ?? '',
+          createdAt: nowIso, updatedAt: nowIso,
+        };
+        s.state.pumpLogs.unshift(rec);
+        this.event(s, 'pump_logged', 'logged a pump session');
+      }
+      s.state.pumpLogs.sort((x, y) => y.startedAt.localeCompare(x.startedAt));
+    });
+  }
+
+  async deletePump(id: string) {
+    this.mutate((s) => { s.state.pumpLogs = s.state.pumpLogs.filter((p) => p.id !== id); });
   }
 
   async photoUrl(path: string) { return this.photos()[path] ?? null; }

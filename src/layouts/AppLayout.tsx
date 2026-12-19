@@ -22,7 +22,7 @@ export function TopBar() {
         <span className="text-[15px] font-bold tracking-tight text-ivory">YBAB</span>
         {mode === 'demo' && <span className="chip !py-0.5 text-honey" style={{ borderColor: '#F6D49E44', background: '#F6D49E14' }}>Demo</span>}
       </div>
-      <Link to="/family" aria-label="Profile & family settings" className="glass flex h-11 w-11 items-center justify-center !rounded-full text-[15px] font-semibold text-lavender">
+      <Link to="/family" aria-label="Profile & family settings" className="glass-pill flex h-11 w-11 items-center justify-center text-[15px] font-semibold text-lavender">
         {state ? initial : <Users size={18} />}
       </Link>
     </div>
@@ -38,7 +38,7 @@ export function AppLayout() {
       <div className="ambient" aria-hidden />
       {mode === 'demo' && (
         <div className="no-print relative z-10 mx-auto max-w-[560px] px-4 pt-[calc(env(safe-area-inset-top)+6px)]">
-          <div className="rounded-full border border-honey/30 bg-honey/10 px-3 py-1.5 text-center text-[12px] font-medium text-honey" role="status">
+          <div className="glass-pill px-3 py-1.5 text-center text-[12px] font-medium text-honey" role="status">
             Demo mode · fictional sample family stored only on this device
           </div>
         </div>
@@ -47,12 +47,12 @@ export function AppLayout() {
         <Outlet />
       </main>
       <nav className="dock-wrap no-print" aria-label="Primary">
-        <div className="glass-strong pointer-events-auto mx-auto flex max-w-[460px] items-center justify-between !rounded-[28px] p-1.5">
+        <div className="glass-pill pointer-events-auto mx-auto flex max-w-[460px] items-center justify-between p-1.5">
           {tabs.map(({ to, label, icon: Icon, end }) => (
-            <NavLink key={to} to={to} end={end} className={({ isActive }) => cx('relative flex min-h-[54px] flex-1 flex-col items-center justify-center gap-0.5 rounded-[22px] text-[10px] font-semibold transition-colors', isActive ? 'text-night' : 'text-mist hover:text-ivory')}>
+            <NavLink key={to} to={to} end={end} className={({ isActive }) => cx('relative flex min-h-[54px] flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[10px] font-semibold transition-colors', isActive ? 'text-night' : 'text-mist hover:text-ivory')}>
               {({ isActive }) => (
                 <>
-                  {isActive && <motion.span layoutId="dock-pill" className="absolute inset-0 rounded-[22px] bg-lavender" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
+                  {isActive && <motion.span layoutId="dock-pill" className="absolute inset-0 rounded-full bg-white/90 shadow-[0_8px_20px_rgba(255,255,255,.18)]" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
                   <Icon size={21} className="relative" aria-hidden />
                   <span className="relative">{label}</span>
                 </>

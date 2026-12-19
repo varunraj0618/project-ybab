@@ -7,7 +7,7 @@ A private, installable (PWA) newborn and infant development companion for two pa
 - **Live:** https://varunraj0618.github.io/project-ybab/
 - **Today** – age, this week's chapter, today's activities, family feed, urgent signs
 - **Stages** – 52-week timeline (weeks 1–20 published, 21–52 planned) with week guides
-- **Tracker** – feeds & diapers (time since last feed, one-tap logging, 24-hour timeline, history, daily/7-day summaries)
+- **Tracker** – feeds, pumps & diapers (time since last feed, one-tap logging, Day/Week/List/Summary reports, history)
 - **Tracking** – developmental observations (observed / not yet / unsure) and CDC milestone checkpoints
 - **Journal (Magic Memories)** – shared memories with private photos
 - **Library, Play studio** (high-contrast cards, full-screen viewer, print), **Health center** + symptom observation tool
@@ -38,7 +38,7 @@ Without `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` the app runs in **demo mo
 
 ```
 src/            app (pages, components, data/curriculum, features, lib)
-supabase/       migrations (9, in order), functions/delete-account (Edge Function)
+supabase/       migrations (10, in order), functions/delete-account (Edge Function)
 ios/            native SwiftUI app with Live Activities (see ios/README.md)
 tests/unit      Vitest unit + component tests
 tests/sql       PGlite tests that run the real migrations and prove family isolation

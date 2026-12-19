@@ -69,6 +69,39 @@ struct FeedLog: Codable, Identifiable, Hashable {
     }
 }
 
+struct PumpLog: Codable, Identifiable, Hashable {
+    var id: UUID
+    var familyId: UUID
+    var babyId: UUID
+    var createdBy: UUID?
+    var startedAt: Date
+    var endedAt: Date?
+    var durationSeconds: Int?
+    var leftMl: Double?
+    var rightMl: Double?
+    var totalMl: Double?
+    var notes: String
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case familyId = "family_id"
+        case babyId = "baby_id"
+        case createdBy = "created_by"
+        case startedAt = "started_at"
+        case endedAt = "ended_at"
+        case durationSeconds = "duration_seconds"
+        case leftMl = "left_ml"
+        case rightMl = "right_ml"
+        case totalMl = "total_ml"
+        case notes
+    }
+
+    var resolvedTotalMl: Double {
+        if let totalMl { return totalMl }
+        return (leftMl ?? 0) + (rightMl ?? 0)
+    }
+}
+
 struct DiaperLog: Codable, Identifiable, Hashable {
     var id: UUID
     var familyId: UUID
@@ -162,6 +195,17 @@ enum TrackerMath {
         guard let ml else { return "" }
         if unit == .oz { return String(format: "%.1f oz", ml / mlPerOz) }
         return "\(Int(ml.rounded())) mL"
+    }
+
+    static func pumpDetail(for pump: PumpLog, unit: VolumeUnit) -> String {
+        var bits = ["Pump"]
+        let qty = displayQuantity(pump.resolvedTotalMl, unit: unit)
+        if !qty.isEmpty { bits.append(qty) }
+        if pump.leftMl != nil || pump.rightMl != nil {
+            bits.append("L \(displayQuantity(pump.leftMl ?? 0, unit: unit)) · R \(displayQuantity(pump.rightMl ?? 0, unit: unit))")
+        }
+        if let seconds = pump.durationSeconds { bits.append(formatDuration(seconds)) }
+        return bits.joined(separator: " · ")
     }
 
     static func detail(for feed: FeedLog, unit: VolumeUnit) -> String {

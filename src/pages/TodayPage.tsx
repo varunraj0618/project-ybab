@@ -82,7 +82,7 @@ export function TodayPage() {
       <Link to="/tracker" className="glass mt-3 flex items-center gap-4 p-4">
         <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-honey/15"><Milk className="text-honey" size={22} /></div>
         <div className="min-w-0 flex-1">
-          <div className="text-[15px] font-semibold text-ivory">Feeds & diapers</div>
+          <div className="text-[15px] font-semibold text-ivory">Feeds, pumps & diapers</div>
           <div className="text-[13px] text-mist">
             {latestFeed ? `${formatElapsed(latestFeed.startedAt)} since last feed · ${feedDetail(latestFeed, unit)}` : 'Log the first feed'}
             {latestDiaper ? ` · last diaper ${DIAPER_LABELS[latestDiaper.diaperType].toLowerCase()}` : ''}
