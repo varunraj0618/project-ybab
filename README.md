@@ -1,10 +1,10 @@
-# Project YBAB — native iPhone app
+# Little Bean (Project YBAB) — native iPhone app
 
 *Little moments. Big beginnings.*
 
-Project YBAB is a private family companion for two parents. This repository is the **native SwiftUI iOS app** plus the Supabase schema that stores family data. There is no web frontend.
+**Little Bean** is the user-facing name of Project YBAB, a private family companion for two parents. This repository is the **native SwiftUI iOS app** plus the Supabase schema that stores family data. There is no web frontend.
 
-- **Tracker** — nursing L/R, breast-milk and formula bottles, pump sessions, diapers, Lock Screen and Dynamic Island Live Activities
+- **Tracker** — nursing L/R, breast-milk and formula bottles, pump sessions, diapers, Lock Screen and Dynamic Island Live Activities with preset bottle buttons, plus Siri and Shortcuts
 - **Reports** — Day | Week | List | Summary with a 7-day calendar strip and hourly timeline
 - **Develop** — 52-week curriculum (weeks 1–20 published), activities, parenting lessons, skills observations, play studio, health guides
 - **Journal** — Magic Memories with create, edit, delete, and optional private photos
@@ -12,6 +12,8 @@ Project YBAB is a private family companion for two parents. This repository is t
 - **Demo Mode** — explore every tab offline with a fictional sample family
 
 The UI uses Liquid Glass (`.glassEffect()` on iOS 26, frosted material fallback on iOS 17–18) and adaptive layouts for standard iPhones and unfolded iPhone Duo / wide screens.
+
+On the Home Screen the app appears as **Little Bean**. Lock Screen Live Activities can log preset bottles without opening the app, and Siri phrases use that same name, for example “Hey Siri, log a feed in Little Bean”.
 
 > Educational information only — not medical advice. In an emergency call 911.
 

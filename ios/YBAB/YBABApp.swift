@@ -12,6 +12,9 @@ struct YBABApp: App {
                 .environmentObject(live)
                 .preferredColorScheme(.dark)
                 .task { await store.bootstrap() }
+                .onReceive(NotificationCenter.default.publisher(for: .ybabLogsDidChange)) { _ in
+                    Task { await store.handleExternalLogChange() }
+                }
         }
     }
 }

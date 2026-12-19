@@ -89,6 +89,7 @@ struct TodayTrackerView: View {
                             VStack(alignment: .leading, spacing: 16) {
                                 statusCard
                                 logActions
+                                SiriPresetsCard()
                             }
                             .frame(maxWidth: .infinity, alignment: .top)
                             VStack(alignment: .leading, spacing: 16) {
@@ -103,6 +104,7 @@ struct TodayTrackerView: View {
                         VStack(alignment: .leading, spacing: 16) {
                             statusCard
                             logActions
+                            SiriPresetsCard()
                             todayStats
                             recentActivity
                         }
@@ -123,7 +125,7 @@ struct TodayTrackerView: View {
     private var statusCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             if store.isDemo {
-                Text("Demo mode · fictional sample family").font(.caption).foregroundStyle(YBABTheme.honey)
+                Text("Little Bean Demo Mode · fictional sample family").font(.caption).foregroundStyle(YBABTheme.honey)
             }
             Text("Time since last feed").font(.caption.weight(.semibold)).foregroundStyle(YBABTheme.mist)
             if let last = store.lastFeed {

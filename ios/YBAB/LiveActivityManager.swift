@@ -29,14 +29,22 @@ final class LiveActivityManager: ObservableObject {
             return
         }
         guard #available(iOS 16.2, *) else { return }
-        let state = BabyFeedActivityAttributes.ContentState(
-            mode: activeStart == nil ? "sinceLastFeed" : "activeFeed",
+        if let lastFeed {
+            TrackerRuntimeStore.persistLastFeed(
+                at: lastFeed.startedAt,
+                type: lastFeed.feedType.shortLabel,
+                detail: TrackerMath.detail(for: lastFeed, unit: unit),
+                confirmation: ""
+            )
+        }
+        let state = LiveActivityStateFactory.make(
+            babyName: babyName,
             lastFeedDate: lastFeed?.startedAt,
             lastFeedType: lastFeed?.feedType.shortLabel ?? "Feed",
             lastFeedDetail: lastFeed.map { TrackerMath.detail(for: $0, unit: unit) } ?? "No feeds yet",
-            activeFeedStartedAt: activeStart,
-            activeFeedLabel: activeLabel ?? "",
-            babyName: babyName
+            activeStart: activeStart,
+            activeLabel: activeLabel,
+            confirmation: ""
         )
         let attributes = BabyFeedActivityAttributes(babyName: babyName)
         if let current = Activity<BabyFeedActivityAttributes>.activities.first {
@@ -54,14 +62,13 @@ final class LiveActivityManager: ObservableObject {
         enabled = true
         await sync(babyName: babyName, lastFeed: lastFeed, unit: unit, activeStart: nil, activeLabel: nil)
         if #available(iOS 16.2, *), Activity<BabyFeedActivityAttributes>.activities.isEmpty {
-            let state = BabyFeedActivityAttributes.ContentState(
-                mode: "sinceLastFeed",
+            let state = LiveActivityStateFactory.make(
+                babyName: babyName,
                 lastFeedDate: lastFeed?.startedAt ?? Date(),
                 lastFeedType: lastFeed?.feedType.shortLabel ?? "Feed",
                 lastFeedDetail: lastFeed.map { TrackerMath.detail(for: $0, unit: unit) } ?? "Waiting for the first feed",
-                activeFeedStartedAt: nil,
-                activeFeedLabel: "",
-                babyName: babyName
+                activeStart: nil,
+                activeLabel: nil
             )
             _ = try? Activity.request(attributes: BabyFeedActivityAttributes(babyName: babyName), content: ActivityContent(state: state, staleDate: nil), pushType: nil)
         }

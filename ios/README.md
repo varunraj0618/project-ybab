@@ -1,8 +1,12 @@
-# Project YBAB for iPhone
+# Little Bean for iPhone (Project YBAB)
 
-Native SwiftUI app for the Project YBAB family cloud. It talks only to your Supabase project with the public anon key and the signed-in user’s session.
+Native SwiftUI app for the Project YBAB family cloud. The Home Screen, Live Activity, and Siri name is **Little Bean**. Internal Xcode targets stay `YBAB`, `YBABWidget`, and `YBABTests`. The app talks only to your Supabase project with the public anon key and the signed-in user’s session.
 
 Live Activities on the Lock Screen and Dynamic Island show **time since last feed**. The timer uses SwiftUI `Text(date, style: .timer)`, so iOS keeps ticking without push notifications, App Groups, iCloud, or a paid Apple Developer account.
+
+Preset pills on the Live Activity (`+60 mL` / `+90 mL` / `+120 mL`, or `+2 oz` / `+3 oz` / `+4 oz`) log a bottle immediately. A **BM / Formula** pill switches milk type, and **Nurse / Stop feed** starts or saves a nursing timer. Customize the three or four presets and default milk type in Tracker or Family → **Siri & Live Activity Presets**.
+
+Siri and the Shortcuts app can log without opening Little Bean, for example “Hey Siri, log 90 mL of breastmilk in Little Bean”, “start a right feed in Little Bean”, “finish feed in Little Bean”, “log a wet diaper in Little Bean”, and “log a pump session in Little Bean”. App Intents need no Siri entitlement.
 
 The app is universal (`TARGETED_DEVICE_FAMILY = 1,2`), supports portrait and landscape, and adapts with size classes so iPhone Duo’s unfolded inner display opens edge-to-edge.
 
@@ -34,7 +38,7 @@ Family sharing: create an invitation token in Family, then the partner signs in 
    - [Sideloadly](https://sideloadly.io) (installs from a computer)
 4. In SideStore or AltStore, sign in with a **free Apple ID** and install `YBAB-unsigned.ipa`.
 5. On the iPhone: **Settings → General → VPN & Device Management** → trust the developer certificate if asked.
-6. Open **YBAB**, paste the anon key if Settings asks, then sign in or use Demo Mode.
+6. Open **Little Bean**, paste the anon key if Settings asks, then sign in or use Demo Mode.
 
 Free Apple IDs expire after 7 days. SideStore can refresh automatically.
 
@@ -59,7 +63,7 @@ ios/YBAB/              SwiftUI app
 ios/YBAB/Resources/    bundled curriculum, lessons, skills, health content
 ios/YBABWidget/        Live Activity widget extension
 ios/YBABTests/         Swift unit tests
-ios/Shared/            ActivityAttributes and Liquid Glass compiled into both targets
+ios/Shared/            ActivityAttributes, Liquid Glass, presets, and App Intents compiled into both targets
 ```
 
 Regenerate the Xcode project after adding Swift files:
