@@ -1,4 +1,4 @@
-import type { DiaperLog, FamilyState, FeedLog } from '../../types';
+import type { DiaperLog, FamilyState, FeedLog, PumpLog } from '../../types';
 import { addDays, toISODate } from '../../lib/age';
 
 // Fictional sample family for demo mode only. No real people or babies.
@@ -8,7 +8,12 @@ export const DEMO_MOM = 'demo-parent-sam';
 export function createDemoState(today: Date = new Date()): FamilyState {
   const dob = addDays(today, -24); // 24 days old → week 4, "The Wiggler"
   const d = (n: number) => toISODate(addDays(today, -n));
-  const ts = (daysAgo: number, h = 9, m = 15) => { const x = addDays(today, -daysAgo); x.setHours(h, m, 0, 0); return x.toISOString(); };
+  const ts = (daysAgo: number, h = 9, m = 15) => {
+    const x = addDays(today, -daysAgo);
+    x.setHours(h, m, 0, 0);
+    if (daysAgo === 0 && x.getTime() > today.getTime()) x.setTime(today.getTime() - 20 * 60_000);
+    return x.toISOString();
+  };
   const familyId = 'demo-family';
   const babyId = 'demo-baby';
   const feed = (id: string, daysAgo: number, h: number, m: number, feedType: FeedLog['feedType'], extra: Partial<FeedLog> = {}): FeedLog => ({
@@ -19,6 +24,11 @@ export function createDemoState(today: Date = new Date()): FamilyState {
   const diaper = (id: string, daysAgo: number, h: number, m: number, diaperType: DiaperLog['diaperType'], who: 'Alex' | 'Sam' = 'Alex'): DiaperLog => ({
     id, babyId, createdBy: who === 'Alex' ? DEMO_DAD : DEMO_MOM, createdByName: who,
     changedAt: ts(daysAgo, h, m), diaperType, notes: '', createdAt: ts(daysAgo, h, m), updatedAt: ts(daysAgo, h, m),
+  });
+  const pump = (id: string, daysAgo: number, h: number, m: number, leftMl: number, rightMl: number, mins: number, who: 'Alex' | 'Sam' = 'Sam'): PumpLog => ({
+    id, babyId, createdBy: who === 'Alex' ? DEMO_DAD : DEMO_MOM, createdByName: who,
+    startedAt: ts(daysAgo, h, m), endedAt: ts(daysAgo, h, m + mins), durationSeconds: mins * 60,
+    leftMl, rightMl, totalMl: leftMl + rightMl, notes: '', createdAt: ts(daysAgo, h, m), updatedAt: ts(daysAgo, h, m),
   });
   return {
     profile: { id: DEMO_DAD, displayName: 'Alex', role: 'Dad' },
@@ -69,6 +79,20 @@ export function createDemoState(today: Date = new Date()): FamilyState {
       diaper('d10', 2, 13, 0, 'dirty', 'Alex'),
       diaper('d11', 2, 17, 30, 'wet', 'Sam'),
       diaper('d12', 2, 21, 40, 'mixed', 'Alex'),
+    ],
+    pumpLogs: [
+      pump('p1', 0, 1, 10, 40, 35, 18),
+      pump('p2', 0, 4, 20, 45, 40, 20),
+      pump('p3', 0, 7, 5, 38, 42, 16),
+      pump('p4', 0, 10, 0, 50, 45, 22),
+      pump('p5', 0, 13, 15, 35, 30, 15),
+      pump('p6', 0, 16, 5, 40, 38, 18),
+      pump('p7', 1, 6, 0, 42, 40, 20),
+      pump('p8', 1, 10, 15, 36, 34, 16),
+      pump('p9', 1, 14, 40, 48, 44, 21),
+      pump('p10', 1, 21, 10, 30, 32, 14),
+      pump('p11', 2, 7, 20, 40, 38, 18),
+      pump('p12', 2, 18, 0, 44, 41, 19),
     ],
     journal: [
       { id: 'j1', babyId, category: 'first-eye-contact', title: 'First long look', description: 'Bean held eye contact for what felt like forever during the 6am feed.', entryDate: d(2), babyAgeDays: 22, authorId: DEMO_MOM, authorName: 'Sam', photoPath: null, createdAt: ts(2, 7), updatedAt: ts(2, 7) },

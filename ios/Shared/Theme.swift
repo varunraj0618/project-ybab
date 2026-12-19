@@ -11,4 +11,7 @@ enum YBABTheme {
     static let honey = Color(red: 246 / 255, green: 212 / 255, blue: 158 / 255)
     static let rose = Color(red: 241 / 255, green: 174 / 255, blue: 184 / 255)
     static let sky = Color(red: 175 / 255, green: 203 / 255, blue: 234 / 255)
+    static let pump = Color(red: 183 / 255, green: 148 / 255, blue: 246 / 255)
+    static let bottle = Color(red: 240 / 255, green: 161 / 255, blue: 90 / 255)
+    static let diaper = Color(red: 240 / 255, green: 211 / 255, blue: 106 / 255)
 }

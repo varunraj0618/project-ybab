@@ -49,8 +49,10 @@ struct AuthView: View {
                         .foregroundStyle(YBABTheme.mist)
                 }
                 .padding(20)
+                .liquidGlassCard()
+                .padding()
             }
-            .background(YBABTheme.night)
+            .background(YBABTheme.night.ignoresSafeArea())
             .sheet(isPresented: $showSettings) { SettingsView() }
         }
     }

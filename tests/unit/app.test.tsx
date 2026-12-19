@@ -32,5 +32,8 @@ describe('app shell (demo mode)', () => {
     expect(await screen.findByText(/Time since last feed/i, {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByText(/Log a feed/i)).toBeInTheDocument();
     expect(screen.getByText(/Log a diaper/i)).toBeInTheDocument();
+    expect(screen.getByText(/Log a pump/i)).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Day' })).toBeInTheDocument();
+    expect(screen.getByText(/Pump volume/i)).toBeInTheDocument();
   });
 });

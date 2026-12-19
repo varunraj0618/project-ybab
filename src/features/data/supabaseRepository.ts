@@ -1,7 +1,7 @@
 import type { SupabaseClient, RealtimeChannel } from '@supabase/supabase-js';
 import type { Repository, InvitationStatus } from './repository';
 import type {
-  AdminOverview, Baby, DiaperInput, DiaperType, FamilyState, FeedInput, FeedType, FeedbackInput, JournalInput, ObservationStatus, OnboardingInput, ParentRole, FamilyEventKind, JournalCategory,
+  AdminOverview, Baby, DiaperInput, DiaperType, FamilyState, FeedInput, FeedType, FeedbackInput, JournalInput, ObservationStatus, OnboardingInput, ParentRole, FamilyEventKind, JournalCategory, PumpInput,
 } from '../../types';
 import { appRootUrl } from '../../lib/env';
 import { calculateAge } from '../../lib/age';
@@ -34,7 +34,7 @@ export class SupabaseRepository implements Repository {
     const familyId = String((membership[0] as Row).family_id);
     this.familyId = familyId;
 
-    const [fam, members, babies, obs, acts, lessons, journal, attachments, events, invites, feeds, diapers] = await Promise.all([
+    const [fam, members, babies, obs, acts, lessons, journal, attachments, events, invites, feeds, diapers, pumps] = await Promise.all([
       this.sb.from('families').select('id,name,created_at').eq('id', familyId).single(),
       this.sb.from('family_members').select('user_id,family_id,member_role,joined_at,profiles(display_name,role)').eq('family_id', familyId),
       this.sb.from('baby_profiles').select('*').eq('family_id', familyId).order('created_at').limit(1),
@@ -47,6 +47,7 @@ export class SupabaseRepository implements Repository {
       this.sb.from('family_invitations').select('id,family_id,email,expires_at,accepted_at,revoked_at,created_at').eq('family_id', familyId).order('created_at', { ascending: false }).limit(10),
       this.sb.from('feed_logs').select('*').eq('family_id', familyId).order('started_at', { ascending: false }).limit(1000),
       this.sb.from('diaper_logs').select('*').eq('family_id', familyId).order('changed_at', { ascending: false }).limit(1000),
+      this.sb.from('pump_logs').select('*').eq('family_id', familyId).order('started_at', { ascending: false }).limit(1000),
     ]);
     const f = check(fam) as Row;
     const memberRows = (check(members) ?? []) as Row[];
@@ -85,6 +86,13 @@ export class SupabaseRepository implements Repository {
         id: s(d.id), babyId: s(d.baby_id), createdBy: s(d.created_by), createdByName: who(d.created_by),
         changedAt: s(d.changed_at), diaperType: d.diaper_type as DiaperType, notes: s(d.notes),
         createdAt: s(d.created_at), updatedAt: s(d.updated_at),
+      })),
+      pumpLogs: ((check(pumps) ?? []) as Row[]).map((p) => ({
+        id: s(p.id), babyId: s(p.baby_id), createdBy: s(p.created_by), createdByName: who(p.created_by),
+        startedAt: s(p.started_at), endedAt: sn(p.ended_at), durationSeconds: p.duration_seconds == null ? null : Number(p.duration_seconds),
+        leftMl: p.left_ml == null ? null : Number(p.left_ml), rightMl: p.right_ml == null ? null : Number(p.right_ml),
+        totalMl: p.total_ml == null ? null : Number(p.total_ml), notes: s(p.notes),
+        createdAt: s(p.created_at), updatedAt: s(p.updated_at),
       })),
       events: ((check(events) ?? []) as Row[]).map((e) => ({ id: s(e.id), familyId, actorId: s(e.actor_id), actorName: who(e.actor_id), kind: e.kind as FamilyEventKind, summary: s(e.summary), createdAt: s(e.created_at) })),
       invitations: ((check(invites) ?? []) as Row[]).map((i) => ({ id: s(i.id), familyId, email: sn(i.email), expiresAt: s(i.expires_at), acceptedAt: sn(i.accepted_at), revokedAt: sn(i.revoked_at), createdAt: s(i.created_at) })),
@@ -195,6 +203,25 @@ export class SupabaseRepository implements Repository {
     check(await this.sb.from('diaper_logs').delete().eq('id', id));
   }
 
+  async savePump(input: PumpInput) {
+    const row = {
+      ...this.ids(),
+      started_at: input.startedAt,
+      ended_at: input.endedAt ?? null,
+      duration_seconds: input.durationSeconds ?? null,
+      left_ml: input.leftMl ?? null,
+      right_ml: input.rightMl ?? null,
+      total_ml: input.totalMl ?? null,
+      notes: input.notes ?? '',
+    };
+    if (input.id) check(await this.sb.from('pump_logs').update(row).eq('id', input.id));
+    else check(await this.sb.from('pump_logs').insert(row));
+  }
+
+  async deletePump(id: string) {
+    check(await this.sb.from('pump_logs').delete().eq('id', id));
+  }
+
   /** Short-lived signed URL (10 minutes). Photos are never public. */
   async photoUrl(path: string) {
     const { data, error } = await this.sb.storage.from('family-photos').createSignedUrl(path, 600);
@@ -265,7 +292,7 @@ export class SupabaseRepository implements Repository {
     }
     const filter = `family_id=eq.${this.familyId}`;
     const ch: RealtimeChannel = this.sb.channel(`family-${this.familyId}`);
-    for (const table of ['family_activity_events', 'developmental_observations', 'activity_completions', 'lesson_completions', 'journal_entries', 'baby_profiles', 'family_members', 'feed_logs', 'diaper_logs']) {
+    for (const table of ['family_activity_events', 'developmental_observations', 'activity_completions', 'lesson_completions', 'journal_entries', 'baby_profiles', 'family_members', 'feed_logs', 'diaper_logs', 'pump_logs']) {
       ch.on('postgres_changes', { event: '*', schema: 'public', table, filter }, onChange);
     }
     ch.subscribe();

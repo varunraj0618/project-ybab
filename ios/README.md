@@ -1,6 +1,6 @@
 # Project YBAB for iPhone
 
-Native SwiftUI companion for the Project YBAB family cloud. It uses the **same Supabase project**, the same dedicated family logins, and the same feeds & diapers records as the web Tracker tab.
+Native SwiftUI companion for the Project YBAB family cloud. It uses the **same Supabase project**, the same dedicated family logins, and the same feeds, pumps & diapers records as the web Tracker tab. The UI uses Liquid Glass (`glassEffect` on iOS 26, frosted material fallback on iOS 17–18).
 
 Live Activities on the Lock Screen and Dynamic Island show **time since last feed**. The timer uses SwiftUI `Text(date, style: .timer)`, so iOS keeps ticking without push notifications, App Groups, iCloud, or a paid Apple Developer account.
 
@@ -10,7 +10,7 @@ Live Activities on the Lock Screen and Dynamic Island show **time since last fee
 - The Project YBAB Supabase URL and **anon / publishable** key (the same public values as the website). Never use the service-role key.
 - Either a Mac with Xcode, **or** a sideload tool (SideStore, AltStore, or Sideloadly) and the unsigned `.ipa` from GitHub Actions
 
-Apply Supabase migration `20261219000900_feed_diaper_tracker.sql` before using the app against the live project.
+Apply Supabase migrations `20261219000900_feed_diaper_tracker.sql` and `20261219001000_pump_logs.sql` before using the app against the live project.
 
 ## Sign in
 
@@ -87,4 +87,4 @@ python3 ios/scripts/generate_xcodeproj.py
 
 ## Privacy
 
-The app talks only to your Project YBAB Supabase project with the public anon key and the signed-in user’s session. Row Level Security keeps each family’s feeds and diapers isolated.
+The app talks only to your Project YBAB Supabase project with the public anon key and the signed-in user’s session. Row Level Security keeps each family’s feeds, pumps and diapers isolated.

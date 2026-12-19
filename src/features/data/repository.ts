@@ -1,5 +1,5 @@
 import type {
-  AdminOverview, CreatedInvitation, DiaperInput, FamilyState, FeedInput, FeedbackInput, JournalInput, ObservationStatus, OnboardingInput, ParentRole, Baby,
+  AdminOverview, CreatedInvitation, DiaperInput, FamilyState, FeedInput, FeedbackInput, JournalInput, ObservationStatus, OnboardingInput, ParentRole, Baby, PumpInput,
 } from '../../types';
 
 export type InvitationStatus = 'valid' | 'expired' | 'used' | 'revoked' | 'invalid';
@@ -20,6 +20,8 @@ export interface Repository {
   deleteFeed(id: string): Promise<void>;
   saveDiaper(input: DiaperInput): Promise<void>;
   deleteDiaper(id: string): Promise<void>;
+  savePump(input: PumpInput): Promise<void>;
+  deletePump(id: string): Promise<void>;
   photoUrl(path: string): Promise<string | null>;
   createInvitation(email?: string): Promise<CreatedInvitation>;
   revokeInvitation(id: string): Promise<void>;

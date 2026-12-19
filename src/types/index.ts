@@ -180,6 +180,7 @@ export type FeedType =
 
 export type DiaperType = 'wet' | 'dirty' | 'mixed' | 'dry';
 export type VolumeUnit = 'ml' | 'oz';
+export type PumpSide = 'left' | 'right' | 'both';
 
 export interface FeedLog {
   id: string;
@@ -225,7 +226,34 @@ export interface DiaperInput {
   notes?: string;
 }
 
-export type FamilyEventKind = 'activity_completed' | 'lesson_completed' | 'observation_recorded' | 'memory_added' | 'member_joined' | 'baby_updated' | 'feed_logged' | 'diaper_logged';
+export interface PumpLog {
+  id: string;
+  babyId: string;
+  createdBy: string;
+  createdByName: string;
+  startedAt: string;
+  endedAt: string | null;
+  durationSeconds: number | null;
+  leftMl: number | null;
+  rightMl: number | null;
+  totalMl: number | null;
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PumpInput {
+  id?: string;
+  startedAt: string;
+  endedAt?: string | null;
+  durationSeconds?: number | null;
+  leftMl?: number | null;
+  rightMl?: number | null;
+  totalMl?: number | null;
+  notes?: string;
+}
+
+export type FamilyEventKind = 'activity_completed' | 'lesson_completed' | 'observation_recorded' | 'memory_added' | 'member_joined' | 'baby_updated' | 'feed_logged' | 'diaper_logged' | 'pump_logged';
 
 export interface FamilyEvent {
   id: string;
@@ -258,6 +286,7 @@ export interface FamilyState {
   journal: JournalEntry[];
   feedLogs: FeedLog[];
   diaperLogs: DiaperLog[];
+  pumpLogs: PumpLog[];
   events: FamilyEvent[];
   invitations: Invitation[];
 }

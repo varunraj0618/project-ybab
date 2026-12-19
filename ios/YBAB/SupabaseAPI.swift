@@ -91,6 +91,11 @@ final class SupabaseAPI {
         return try decoder.decode([DiaperLog].self, from: data)
     }
 
+    func pumps(token: String, familyId: UUID) async throws -> [PumpLog] {
+        let data = try await send(try request("/rest/v1/pump_logs?family_id=eq.\(familyId.uuidString)&select=*&order=started_at.desc&limit=500", token: token))
+        return try decoder.decode([PumpLog].self, from: data)
+    }
+
     func insertFeed(token: String, familyId: UUID, babyId: UUID, feed: [String: Any]) async throws {
         var row = feed
         row["family_id"] = familyId.uuidString
@@ -123,6 +128,23 @@ final class SupabaseAPI {
 
     func deleteDiaper(token: String, id: UUID) async throws {
         _ = try await send(try request("/rest/v1/diaper_logs?id=eq.\(id.uuidString)", method: "DELETE", token: token))
+    }
+
+    func insertPump(token: String, familyId: UUID, babyId: UUID, pump: [String: Any]) async throws {
+        var row = pump
+        row["family_id"] = familyId.uuidString
+        row["baby_id"] = babyId.uuidString
+        let body = try JSONSerialization.data(withJSONObject: row)
+        _ = try await send(try request("/rest/v1/pump_logs", method: "POST", token: token, body: body, extra: ["Prefer": "return=minimal"]))
+    }
+
+    func updatePump(token: String, id: UUID, pump: [String: Any]) async throws {
+        let body = try JSONSerialization.data(withJSONObject: pump)
+        _ = try await send(try request("/rest/v1/pump_logs?id=eq.\(id.uuidString)", method: "PATCH", token: token, body: body, extra: ["Prefer": "return=minimal"]))
+    }
+
+    func deletePump(token: String, id: UUID) async throws {
+        _ = try await send(try request("/rest/v1/pump_logs?id=eq.\(id.uuidString)", method: "DELETE", token: token))
     }
 
     func rpc(_ name: String, token: String, payload: [String: Any]) async throws -> Data {

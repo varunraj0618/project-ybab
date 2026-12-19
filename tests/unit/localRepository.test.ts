@@ -47,6 +47,7 @@ describe('demo repository (fictional data, device-only)', () => {
     const s0 = (await repo.load())!;
     expect(s0.feedLogs.length).toBeGreaterThan(0);
     expect(s0.diaperLogs.length).toBeGreaterThan(0);
+    expect(s0.pumpLogs.length).toBeGreaterThan(0);
     await repo.saveFeed({ startedAt: new Date().toISOString(), feedType: 'formula_bottle', quantityMl: 70, notes: 'demo bottle' });
     let s = (await repo.load())!;
     const logged = s.feedLogs.find((f) => f.notes === 'demo bottle')!;
@@ -63,6 +64,16 @@ describe('demo repository (fictional data, device-only)', () => {
     s = (await repo.load())!;
     expect(s.feedLogs.find((f) => f.id === logged.id)).toBeUndefined();
     expect(s.diaperLogs.find((x) => x.id === d.id)).toBeUndefined();
+    await repo.savePump({ startedAt: new Date().toISOString(), leftMl: 40, rightMl: 35, notes: 'night pump' });
+    s = (await repo.load())!;
+    const p = s.pumpLogs.find((x) => x.notes === 'night pump')!;
+    expect(p.totalMl).toBe(75);
+    await repo.savePump({ id: p.id, startedAt: p.startedAt, leftMl: 42, rightMl: 38, notes: 'edited pump' });
+    s = (await repo.load())!;
+    expect(s.pumpLogs.find((x) => x.id === p.id)!.totalMl).toBe(80);
+    await repo.deletePump(p.id);
+    s = (await repo.load())!;
+    expect(s.pumpLogs.find((x) => x.id === p.id)).toBeUndefined();
   });
 });
 

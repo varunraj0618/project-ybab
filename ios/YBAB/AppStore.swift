@@ -8,6 +8,8 @@ final class AppStore: ObservableObject {
     @Published var baby: BabyProfile?
     @Published var feeds: [FeedLog] = []
     @Published var diapers: [DiaperLog] = []
+    @Published var pumps: [PumpLog] = []
+    @Published var activePumpStart: Date?
     @Published var error: String?
     @Published var busy = false
     @Published var unit: VolumeUnit = UserDefaults.standard.string(forKey: "ybab.volumeUnit") == "oz" ? .oz : .ml
@@ -25,6 +27,7 @@ final class AppStore: ObservableObject {
 
     var lastFeed: FeedLog? { feeds.sorted { $0.startedAt > $1.startedAt }.first }
     var lastDiaper: DiaperLog? { diapers.sorted { $0.changedAt > $1.changedAt }.first }
+    var lastPump: PumpLog? { pumps.sorted { $0.startedAt > $1.startedAt }.first }
     var babyName: String { baby?.nickname ?? "Baby" }
 
     func setUnit(_ next: VolumeUnit) {
@@ -69,6 +72,8 @@ final class AppStore: ObservableObject {
         baby = nil
         feeds = []
         diapers = []
+        pumps = []
+        activePumpStart = nil
         Task { await LiveActivityManager.shared.endAll() }
     }
 
@@ -193,6 +198,46 @@ final class AppStore: ObservableObject {
         }
     }
 
+    func startPump() {
+        activePumpStart = Date()
+    }
+
+    func savePump(startedAt: Date, endedAt: Date?, leftMl: Double?, rightMl: Double?, totalMl: Double?, notes: String, id: UUID? = nil) async {
+        await run {
+            guard let token = session?.accessToken, let familyId, let baby else { throw APIError.message("Family not loaded") }
+            var row: [String: Any] = [
+                "started_at": ISO8601.string(startedAt),
+                "notes": notes,
+            ]
+            if let endedAt {
+                row["ended_at"] = ISO8601.string(endedAt)
+                row["duration_seconds"] = Int(endedAt.timeIntervalSince(startedAt))
+            }
+            if let leftMl { row["left_ml"] = leftMl }
+            if let rightMl { row["right_ml"] = rightMl }
+            if let totalMl {
+                row["total_ml"] = totalMl
+            } else if leftMl != nil || rightMl != nil {
+                row["total_ml"] = (leftMl ?? 0) + (rightMl ?? 0)
+            }
+            if let id {
+                try await SupabaseAPI.shared.updatePump(token: token, id: id, pump: row)
+            } else {
+                try await SupabaseAPI.shared.insertPump(token: token, familyId: familyId, babyId: baby.id, pump: row)
+            }
+            activePumpStart = nil
+            try await loadFamily()
+        }
+    }
+
+    func deletePump(_ id: UUID) async {
+        await run {
+            guard let token = session?.accessToken else { return }
+            try await SupabaseAPI.shared.deletePump(token: token, id: id)
+            try await loadFamily()
+        }
+    }
+
     private func loadFamily() async throws {
         guard var s = session else { return }
         do {
@@ -211,11 +256,13 @@ final class AppStore: ObservableObject {
             baby = nil
             feeds = []
             diapers = []
+            pumps = []
             return
         }
         baby = try await SupabaseAPI.shared.baby(token: token, familyId: familyId)
         feeds = try await SupabaseAPI.shared.feeds(token: token, familyId: familyId)
         diapers = try await SupabaseAPI.shared.diapers(token: token, familyId: familyId)
+        pumps = try await SupabaseAPI.shared.pumps(token: token, familyId: familyId)
     }
 
     func refreshLiveActivity() async {

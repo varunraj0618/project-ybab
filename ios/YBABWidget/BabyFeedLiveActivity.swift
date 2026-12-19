@@ -49,7 +49,8 @@ private struct LockScreenBanner: View {
             Image(systemName: "moon.stars.fill").foregroundStyle(YBABTheme.honey)
         }
         .padding()
-        .activityBackgroundTint(YBABTheme.night)
+        .liquidGlassCard(radius: 20)
+        .activityBackgroundTint(YBABTheme.night.opacity(0.55))
         .activitySystemActionForegroundColor(YBABTheme.ivory)
     }
 }
