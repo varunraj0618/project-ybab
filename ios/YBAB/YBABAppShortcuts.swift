@@ -7,7 +7,7 @@ struct YBABAppShortcuts: AppShortcutsProvider {
             phrases: [
                 "Log a feed in \(.applicationName)",
                 "Log \(\.$feedType) in \(.applicationName)",
-                "Log \(\.$amount) \(\.$unit) of \(\.$feedType) in \(.applicationName)",
+                "Log \(\.$amount) in \(.applicationName)",
             ],
             shortTitle: "Log feed",
             systemImageName: "drop.fill"
@@ -17,7 +17,6 @@ struct YBABAppShortcuts: AppShortcutsProvider {
             phrases: [
                 "Start a feed in \(.applicationName)",
                 "Start a \(\.$side) feed in \(.applicationName)",
-                "Start a \(\.$side) \(\.$feedType) feed in \(.applicationName)",
             ],
             shortTitle: "Start feed",
             systemImageName: "timer"
@@ -45,7 +44,7 @@ struct YBABAppShortcuts: AppShortcutsProvider {
             phrases: [
                 "Log a pump session in \(.applicationName)",
                 "Log a pump in \(.applicationName)",
-                "Log \(\.$amount) \(\.$unit) pump in \(.applicationName)",
+                "Log \(\.$amount) pump in \(.applicationName)",
             ],
             shortTitle: "Log pump",
             systemImageName: "drop.circle"
