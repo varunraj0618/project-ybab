@@ -171,7 +171,61 @@ export interface JournalEntry {
   updatedAt: string;
 }
 
-export type FamilyEventKind = 'activity_completed' | 'lesson_completed' | 'observation_recorded' | 'memory_added' | 'member_joined' | 'baby_updated';
+export type FeedType =
+  | 'breast_nursing_left'
+  | 'breast_nursing_right'
+  | 'breast_nursing_both'
+  | 'breast_milk_bottle'
+  | 'formula_bottle';
+
+export type DiaperType = 'wet' | 'dirty' | 'mixed' | 'dry';
+export type VolumeUnit = 'ml' | 'oz';
+
+export interface FeedLog {
+  id: string;
+  babyId: string;
+  createdBy: string;
+  createdByName: string;
+  startedAt: string;
+  endedAt: string | null;
+  durationSeconds: number | null;
+  feedType: FeedType;
+  quantityMl: number | null;
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DiaperLog {
+  id: string;
+  babyId: string;
+  createdBy: string;
+  createdByName: string;
+  changedAt: string;
+  diaperType: DiaperType;
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FeedInput {
+  id?: string;
+  startedAt: string;
+  endedAt?: string | null;
+  durationSeconds?: number | null;
+  feedType: FeedType;
+  quantityMl?: number | null;
+  notes?: string;
+}
+
+export interface DiaperInput {
+  id?: string;
+  changedAt: string;
+  diaperType: DiaperType;
+  notes?: string;
+}
+
+export type FamilyEventKind = 'activity_completed' | 'lesson_completed' | 'observation_recorded' | 'memory_added' | 'member_joined' | 'baby_updated' | 'feed_logged' | 'diaper_logged';
 
 export interface FamilyEvent {
   id: string;
@@ -202,6 +256,8 @@ export interface FamilyState {
   activityCompletions: ActivityCompletion[];
   lessonCompletions: LessonCompletion[];
   journal: JournalEntry[];
+  feedLogs: FeedLog[];
+  diaperLogs: DiaperLog[];
   events: FamilyEvent[];
   invitations: Invitation[];
 }

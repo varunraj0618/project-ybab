@@ -4,6 +4,7 @@ import { useApp } from '../features/data/AppProvider';
 import { env } from '../lib/env';
 import { Illustration, PageHeader, ErrorNote } from '../components/ui';
 import { isValidEmail, sendMagicLink } from '../features/auth/magicLink';
+import { isValidPassword, signInWithPassword, signUpWithPassword } from '../features/auth/password';
 import { PENDING_INVITE_KEY } from '../features/auth/authRedirect';
 import { isValidTokenFormat } from '../lib/ids';
 import { LocalRepository } from '../features/data/localRepository';
@@ -24,7 +25,10 @@ export function JoinPage() {
   const [name, setName] = useState('');
   const [role, setRole] = useState<ParentRole>('Mom');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [authMethod, setAuthMethod] = useState<'password' | 'magic'>('password');
   const [sent, setSent] = useState(false);
+  const [confirmNeeded, setConfirmNeeded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -52,8 +56,18 @@ export function JoinPage() {
     setBusy(true); setError(null);
     try {
       sessionStorage.setItem(PENDING_INVITE_KEY, token);
-      await sendMagicLink(email, `/join?token=${token}`);
-      setSent(true);
+      if (authMethod === 'magic') {
+        await sendMagicLink(email, `/join?token=${token}`);
+        setSent(true);
+      } else {
+        if (!isValidPassword(password)) { setError('Use a password of at least 8 characters.'); setBusy(false); return; }
+        try {
+          await signInWithPassword(email, password);
+        } catch {
+          const { needsConfirmation } = await signUpWithPassword(email, password);
+          if (needsConfirmation) { setConfirmNeeded(true); setSent(true); }
+        }
+      }
     } catch (err) { setError(friendlyError(err)); } finally { setBusy(false); }
   };
 
@@ -93,12 +107,17 @@ export function JoinPage() {
             <button className="btn-primary w-full" onClick={() => { enterDemo(); nav('/'); }}>Explore demo</button>
           </div>
         ) : sent ? (
-          <div className="glass p-5 text-center"><h2 className="h-title">Check your email</h2><p className="body mt-2">Open the link we sent to {email} on this phone to finish joining {info.familyName}.</p></div>
+          <div className="glass p-5 text-center"><h2 className="h-title">Check your email</h2><p className="body mt-2">{confirmNeeded ? `Confirm ${email}, then sign in with your password to finish joining ${info.familyName}.` : `Open the link we sent to ${email} on this phone to finish joining ${info.familyName}.`}</p></div>
         ) : (
           <form onSubmit={requestLink} className="glass space-y-4 p-5">
             <p className="body">You’ve been invited to join <strong className="text-ivory">{info.familyName ?? 'a family'}</strong> as a co-parent. Sign in with the email your partner invited, then we’ll add you.</p>
+            <div className="flex rounded-full border border-white/10 p-0.5 text-[13px] font-semibold">
+              <button type="button" className={`flex-1 rounded-full py-2 ${authMethod === 'password' ? 'bg-lavender text-night' : 'text-mist'}`} onClick={() => setAuthMethod('password')}>Email & password</button>
+              <button type="button" className={`flex-1 rounded-full py-2 ${authMethod === 'magic' ? 'bg-lavender text-night' : 'text-mist'}`} onClick={() => setAuthMethod('magic')}>Magic link</button>
+            </div>
             <div><label className="label" htmlFor="e">Your email</label><input id="e" className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-            <button className="btn-primary w-full" disabled={busy}>{busy ? 'Sending…' : 'Email me a sign-in link'}</button>
+            {authMethod === 'password' && <div><label className="label" htmlFor="jp">Password</label><input id="jp" className="input" type="password" autoComplete="current-password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} /></div>}
+            <button className="btn-primary w-full" disabled={busy}>{busy ? 'Please wait…' : authMethod === 'magic' ? 'Email me a sign-in link' : 'Continue'}</button>
           </form>
         )}
       </div>

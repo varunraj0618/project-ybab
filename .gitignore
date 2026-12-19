@@ -9,3 +9,9 @@ coverage
 *.log
 playwright-report
 test-results
+ios/build
+ios/DerivedData
+ios/**/xcuserdata
+ios/**/*.xcuserstate
+ios/Config/Config.xcconfig
+*.ipa

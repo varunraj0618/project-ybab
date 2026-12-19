@@ -26,4 +26,11 @@ describe('app shell (demo mode)', () => {
     renderAt('#/health');
     expect(await screen.findByText(/Emergency signs come first/i, {}, { timeout: 5000 })).toBeInTheDocument();
   });
+  it('renders the Tracker tab with last-feed overview in demo mode', async () => {
+    localStorage.setItem('ybab.mode', 'demo');
+    renderAt('#/tracker');
+    expect(await screen.findByText(/Time since last feed/i, {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getByText(/Log a feed/i)).toBeInTheDocument();
+    expect(screen.getByText(/Log a diaper/i)).toBeInTheDocument();
+  });
 });

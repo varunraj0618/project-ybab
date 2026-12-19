@@ -1,5 +1,5 @@
 import type { Repository, InvitationStatus } from './repository';
-import type { AdminOverview, FamilyEvent, FamilyEventKind, FamilyState, JournalEntry, ParentRole } from '../../types';
+import type { AdminOverview, DiaperInput, DiaperLog, FamilyEvent, FamilyEventKind, FamilyState, FeedInput, FeedLog, JournalEntry, ParentRole } from '../../types';
 import { createDemoState, DEMO_DAD, DEMO_MOM } from './demoSeed';
 import { uid, randomToken } from '../../lib/ids';
 import { calculateAge, toISODate } from '../../lib/age';
@@ -28,7 +28,12 @@ export class LocalRepository implements Repository {
   private read(): DemoStore {
     const raw = this.storage.getItem(DEMO_KEY);
     if (raw) {
-      try { return JSON.parse(raw) as DemoStore; } catch { /* reseed below */ }
+      try {
+        const parsed = JSON.parse(raw) as DemoStore;
+        parsed.state.feedLogs = parsed.state.feedLogs ?? [];
+        parsed.state.diaperLogs = parsed.state.diaperLogs ?? [];
+        return parsed;
+      } catch { /* reseed below */ }
     }
     const fresh: DemoStore = {
       state: createDemoState(this.now()), actingAs: DEMO_DAD, tokens: {}, feedback: [],
@@ -144,6 +149,62 @@ export class LocalRepository implements Repository {
       if (e?.photoPath) { const p = this.photos(); delete p[e.photoPath]; this.storage.setItem(PHOTO_KEY, JSON.stringify(p)); }
       s.state.journal = s.state.journal.filter((j) => j.id !== id);
     });
+  }
+
+  async saveFeed(input: FeedInput) {
+    this.mutate((s) => {
+      const a = this.actor(s);
+      const nowIso = this.now().toISOString();
+      let duration = input.durationSeconds ?? null;
+      if (duration == null && input.endedAt) {
+        duration = Math.max(0, Math.round((new Date(input.endedAt).getTime() - new Date(input.startedAt).getTime()) / 1000));
+      }
+      const existing = input.id ? s.state.feedLogs.find((f) => f.id === input.id) : undefined;
+      if (existing) {
+        Object.assign(existing, {
+          startedAt: input.startedAt, endedAt: input.endedAt ?? null, durationSeconds: duration,
+          feedType: input.feedType, quantityMl: input.quantityMl ?? null, notes: input.notes ?? '', updatedAt: nowIso,
+        });
+      } else {
+        const rec: FeedLog = {
+          id: uid(), babyId: s.state.baby.id, createdBy: a.userId, createdByName: a.displayName,
+          startedAt: input.startedAt, endedAt: input.endedAt ?? null, durationSeconds: duration,
+          feedType: input.feedType, quantityMl: input.quantityMl ?? null, notes: input.notes ?? '',
+          createdAt: nowIso, updatedAt: nowIso,
+        };
+        s.state.feedLogs.unshift(rec);
+        this.event(s, 'feed_logged', `logged a feed`);
+      }
+      s.state.feedLogs.sort((x, y) => y.startedAt.localeCompare(x.startedAt));
+    });
+  }
+
+  async deleteFeed(id: string) {
+    this.mutate((s) => { s.state.feedLogs = s.state.feedLogs.filter((f) => f.id !== id); });
+  }
+
+  async saveDiaper(input: DiaperInput) {
+    this.mutate((s) => {
+      const a = this.actor(s);
+      const nowIso = this.now().toISOString();
+      const existing = input.id ? s.state.diaperLogs.find((d) => d.id === input.id) : undefined;
+      if (existing) {
+        Object.assign(existing, { changedAt: input.changedAt, diaperType: input.diaperType, notes: input.notes ?? '', updatedAt: nowIso });
+      } else {
+        const rec: DiaperLog = {
+          id: uid(), babyId: s.state.baby.id, createdBy: a.userId, createdByName: a.displayName,
+          changedAt: input.changedAt, diaperType: input.diaperType, notes: input.notes ?? '',
+          createdAt: nowIso, updatedAt: nowIso,
+        };
+        s.state.diaperLogs.unshift(rec);
+        this.event(s, 'diaper_logged', `logged a ${input.diaperType} diaper`);
+      }
+      s.state.diaperLogs.sort((x, y) => y.changedAt.localeCompare(x.changedAt));
+    });
+  }
+
+  async deleteDiaper(id: string) {
+    this.mutate((s) => { s.state.diaperLogs = s.state.diaperLogs.filter((d) => d.id !== id); });
   }
 
   async photoUrl(path: string) { return this.photos()[path] ?? null; }

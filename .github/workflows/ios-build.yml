@@ -1,0 +1,60 @@
+name: iOS unsigned IPA
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios-build.yml'
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Inject public Supabase config
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os, pathlib, plistlib
+          p = pathlib.Path('ios/YBAB/Info.plist')
+          info = plistlib.loads(p.read_bytes())
+          url = os.environ.get('VITE_SUPABASE_URL') or info.get('YBABSupabaseURL')
+          key = os.environ.get('VITE_SUPABASE_ANON_KEY') or info.get('YBABSupabaseAnonKey') or ''
+          if url: info['YBABSupabaseURL'] = url
+          if key: info['YBABSupabaseAnonKey'] = key
+          p.write_bytes(plistlib.dumps(info))
+          print('Supabase URL set; anon key present:' , bool(key))
+          PY
+
+      - name: Build unsigned archive
+        run: |
+          xcodebuild \
+            -project ios/YBAB.xcodeproj \
+            -scheme YBAB \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath ios/build/YBAB.xcarchive \
+            archive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES
+
+      - name: Package IPA
+        run: |
+          APP=$(find ios/build/YBAB.xcarchive/Products/Applications -name 'YBAB.app' -maxdepth 1 | head -n 1)
+          test -n "$APP"
+          mkdir -p ios/build/Payload
+          cp -R "$APP" ios/build/Payload/YBAB.app
+          (cd ios/build && zip -qry YBAB-unsigned.ipa Payload)
+          ls -lh ios/build/YBAB-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YBAB-unsigned-ipa
+          path: ios/build/YBAB-unsigned.ipa
+          if-no-files-found: error

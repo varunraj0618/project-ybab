@@ -18,3 +18,6 @@ Settings → Pages → Source: **GitHub Actions**. Or: `gh api -X POST repos/OWN
 
 ## Routing
 The app uses hash routes (`/#/stages`), so deep links work on GitHub Pages without a 404 fallback. The service worker (`public/sw.js`) caches only same-origin static assets.
+
+## Native iPhone app
+`.github/workflows/ios-build.yml` builds an unsigned IPA on `macos-latest` (manual run or `ios/` changes). It reuses the same `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` repository variables. Sideload instructions: [ios/README.md](../ios/README.md).

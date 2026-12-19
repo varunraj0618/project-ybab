@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookHeart, HeartHandshake, Sparkles, CloudSun, Eye } from 'lucide-react';
+import { ArrowRight, BookHeart, HeartHandshake, Sparkles, CloudSun, Eye, Milk } from 'lucide-react';
 import { useFamily } from '../features/data/AppProvider';
 import { TopBar } from '../layouts/AppLayout';
 import { GlassCard, Illustration, ProgressBar, ProgressRing, Reveal, SectionHeader, UrgentCard, Disclaimer, Chip } from '../components/ui';
@@ -11,6 +11,7 @@ import { lessonById } from '../data/lessons';
 import { skills } from '../data/skills';
 import { pad2 } from '../lib/age';
 import { timeGreeting, relativeTime } from '../lib/greeting';
+import { lastFeed, lastDiaper, feedDetail, readVolumeUnit, DIAPER_LABELS, formatElapsed } from '../features/tracker/trackerMath';
 import { accentHex } from '../data/illustrations';
 
 export function TodayPage() {
@@ -22,6 +23,9 @@ export function TodayPage() {
   const observed = fam.observations.filter((o) => o.status === 'observed').length;
   const weekObs = wk.skill ? fam.observations.find((o) => o.skillId === wk.skill!.skillId) : undefined;
   const dayOfWeek = ((age.correctedDays ?? age.days) % 7) + 1;
+  const latestFeed = lastFeed(fam.feedLogs ?? []);
+  const latestDiaper = lastDiaper(fam.diaperLogs ?? []);
+  const unit = readVolumeUnit();
 
   return (
     <div className="page">
@@ -74,6 +78,18 @@ export function TodayPage() {
           </Link>
         </Reveal>
       )}
+
+      <Link to="/tracker" className="glass mt-3 flex items-center gap-4 p-4">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-honey/15"><Milk className="text-honey" size={22} /></div>
+        <div className="min-w-0 flex-1">
+          <div className="text-[15px] font-semibold text-ivory">Feeds & diapers</div>
+          <div className="text-[13px] text-mist">
+            {latestFeed ? `${formatElapsed(latestFeed.startedAt)} since last feed · ${feedDetail(latestFeed, unit)}` : 'Log the first feed'}
+            {latestDiaper ? ` · last diaper ${DIAPER_LABELS[latestDiaper.diaperType].toLowerCase()}` : ''}
+          </div>
+        </div>
+        <ArrowRight size={18} className="text-mist" />
+      </Link>
 
       <SectionHeader eyebrow="Play studio" title="Today’s three activities" action={<Link to="/play" className="text-[13px] font-semibold text-lavender">All play</Link>} />
       <div className="space-y-3">
