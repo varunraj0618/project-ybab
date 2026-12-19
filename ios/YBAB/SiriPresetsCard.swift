@@ -51,7 +51,7 @@ struct SiriPresetsCard: View {
 
             Divider().overlay(Color.white.opacity(0.12))
             Text("Try saying").font(.subheadline.weight(.semibold)).foregroundStyle(YBABTheme.ivory)
-            Text("Siri may ask a follow-up for milk type, side, or unit when a phrase leaves those details out.")
+            Text("Siri may ask a follow-up for amount, milk type, side, or unit when a phrase leaves those details out.")
                 .font(.caption).foregroundStyle(YBABTheme.mist)
             ForEach(Self.phrases, id: \.self) { phrase in
                 Text("“\(phrase)”").font(.caption).foregroundStyle(YBABTheme.lavender)
