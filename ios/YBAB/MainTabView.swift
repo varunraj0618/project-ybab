@@ -1,15 +1,75 @@
 import SwiftUI
-import WebKit
+
+enum AppTab: String, CaseIterable, Identifiable {
+    case tracker, reports, develop, journal, family
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .tracker: return "Tracker"
+        case .reports: return "Reports"
+        case .develop: return "Develop"
+        case .journal: return "Journal"
+        case .family: return "Family"
+        }
+    }
+    var icon: String {
+        switch self {
+        case .tracker: return "drop.fill"
+        case .reports: return "chart.bar.fill"
+        case .develop: return "book.fill"
+        case .journal: return "book.closed.fill"
+        case .family: return "person.2.fill"
+        }
+    }
+}
 
 struct MainTabView: View {
+    @State private var tab: AppTab = .tracker
+
     var body: some View {
-        TabView {
-            TodayTrackerView().tabItem { Label("Today", systemImage: "drop.fill") }
-            ReportsScreen().tabItem { Label("Reports", systemImage: "chart.bar.fill") }
-            DevelopmentScreen().tabItem { Label("Develop", systemImage: "book.fill") }
+        ZStack(alignment: .bottom) {
+            Group {
+                switch tab {
+                case .tracker: TodayTrackerView()
+                case .reports: ReportsScreen()
+                case .develop: DevelopScreen()
+                case .journal: JournalScreen()
+                case .family: FamilyScreen()
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            FloatingTabBar(tab: $tab)
         }
+        .ybabScreen()
         .tint(YBABTheme.lavender)
-        .toolbarBackground(.ultraThinMaterial, for: .tabBar)
+    }
+}
+
+struct FloatingTabBar: View {
+    @Binding var tab: AppTab
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(AppTab.allCases) { item in
+                Button {
+                    tab = item
+                } label: {
+                    VStack(spacing: 3) {
+                        Image(systemName: item.icon)
+                        Text(item.title).font(.caption2.weight(.semibold))
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .foregroundStyle(tab == item ? YBABTheme.night : YBABTheme.mist)
+                    .background(tab == item ? Color.white.opacity(0.92) : Color.clear)
+                    .clipShape(Capsule())
+                }
+            }
+        }
+        .padding(6)
+        .liquidGlassPill()
+        .padding(.horizontal, sizeClass == .regular ? 48 : 16)
+        .padding(.bottom, 10)
     }
 }
 
@@ -19,112 +79,178 @@ struct TodayTrackerView: View {
     @State private var bottleType: FeedType?
     @State private var diaperType: DiaperType?
     @State private var showPump = false
-    @State private var showSettings = false
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Time since last feed").font(.caption.weight(.semibold)).foregroundStyle(YBABTheme.mist)
-                        if let last = store.lastFeed {
-                            Text(last.startedAt, style: .timer)
-                                .font(.system(size: 40, weight: .bold, design: .rounded))
-                                .foregroundStyle(YBABTheme.ivory)
-                            Text(TrackerMath.detail(for: last, unit: store.unit)).foregroundStyle(YBABTheme.lavender)
-                        } else {
-                            Text("—").font(.largeTitle.bold()).foregroundStyle(YBABTheme.ivory)
-                        }
-                        HStack {
-                            VStack(alignment: .leading) {
-                                Text("Last diaper").font(.caption).foregroundStyle(YBABTheme.mist)
-                                Text(store.lastDiaper?.diaperType.label ?? "—").font(.headline).foregroundStyle(YBABTheme.ivory)
+            AdaptiveWidthReader { wide, _ in
+                ScrollView {
+                    if wide {
+                        HStack(alignment: .top, spacing: 16) {
+                            VStack(alignment: .leading, spacing: 16) {
+                                statusCard
+                                logActions
                             }
-                            Spacer()
-                            VStack(alignment: .trailing) {
-                                Text("Last pump").font(.caption).foregroundStyle(YBABTheme.mist)
-                                Text(store.lastPump.map { TrackerMath.displayQuantity($0.resolvedTotalMl, unit: store.unit) } ?? "—")
-                                    .font(.headline).foregroundStyle(YBABTheme.ivory)
+                            .frame(maxWidth: .infinity, alignment: .top)
+                            VStack(alignment: .leading, spacing: 16) {
+                                todayStats
+                                recentActivity
                             }
+                            .frame(maxWidth: .infinity, alignment: .top)
                         }
-                        Picker("Unit", selection: Binding(get: { store.unit }, set: { store.setUnit($0) })) {
-                            Text("mL").tag(VolumeUnit.ml)
-                            Text("oz").tag(VolumeUnit.oz)
+                        .padding()
+                        .padding(.bottom, 88)
+                    } else {
+                        VStack(alignment: .leading, spacing: 16) {
+                            statusCard
+                            logActions
+                            todayStats
+                            recentActivity
                         }
-                        .pickerStyle(.segmented)
+                        .padding()
+                        .padding(.bottom, 88)
                     }
-                    .liquidGlassCard()
-
-                    if let start = store.activeFeedStart {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("Nursing \(store.activeFeedType?.label ?? "")").foregroundStyle(YBABTheme.lavender)
-                            Text(start, style: .timer).font(.largeTitle.monospacedDigit()).foregroundStyle(YBABTheme.ivory)
-                            Button("Save feed") { Task { await store.saveActiveNursing() } }.buttonStyle(PrimaryButton())
-                        }
-                        .liquidGlassCard(tint: YBABTheme.lavender)
-                    }
-                    if let start = store.activePumpStart {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("Pumping").foregroundStyle(YBABTheme.pump)
-                            Text(start, style: .timer).font(.largeTitle.monospacedDigit()).foregroundStyle(YBABTheme.ivory)
-                            Button("Save pump") { showPump = true }.buttonStyle(PrimaryButton())
-                        }
-                        .liquidGlassCard(tint: YBABTheme.pump)
-                    }
-
-                    Text("Log a pump").font(.headline).foregroundStyle(YBABTheme.ivory)
-                    HStack {
-                        Button("Start pump timer") { store.startPump() }
-                            .frame(maxWidth: .infinity, minHeight: 52)
-                            .liquidGlassCard(radius: 16, tint: YBABTheme.pump)
-                            .disabled(store.activePumpStart != nil)
-                        Button("Manual pump") { showPump = true }
-                            .frame(maxWidth: .infinity, minHeight: 52)
-                            .liquidGlassCard(radius: 16, tint: YBABTheme.pump)
-                    }
-
-                    Text("Log a feed").font(.headline).foregroundStyle(YBABTheme.ivory)
-                    HStack {
-                        ForEach([FeedType.breastNursingLeft, .breastNursingRight, .breastNursingBoth]) { t in
-                            Button(t.label.replacingOccurrences(of: "Nursing · ", with: "")) { store.startNursing(t) }
-                                .frame(maxWidth: .infinity, minHeight: 52)
-                                .liquidGlassCard(radius: 16)
-                                .disabled(store.activeFeedStart != nil)
-                        }
-                    }
-                    HStack {
-                        Button("Breast milk bottle") { bottleType = .breastMilkBottle }
-                            .frame(maxWidth: .infinity, minHeight: 48)
-                            .liquidGlassCard(radius: 16, tint: YBABTheme.bottle)
-                        Button("Formula bottle") { bottleType = .formulaBottle }
-                            .frame(maxWidth: .infinity, minHeight: 48)
-                            .liquidGlassCard(radius: 16, tint: YBABTheme.bottle)
-                    }
-                    Text("Log a diaper").font(.headline).foregroundStyle(YBABTheme.ivory)
-                    HStack {
-                        ForEach(DiaperType.allCases) { t in
-                            Button(t.label) { diaperType = t }
-                                .frame(maxWidth: .infinity, minHeight: 48)
-                                .liquidGlassCard(radius: 16, tint: YBABTheme.diaper)
-                        }
-                    }
-                    if let error = store.error { Text(error).foregroundStyle(YBABTheme.rose) }
                 }
-                .padding()
             }
-            .background(YBABTheme.night.ignoresSafeArea())
+            .ybabScreen()
             .navigationTitle(store.babyName)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { showSettings = true } label: { Image(systemName: "gearshape") }
-                }
-            }
             .refreshable { await store.refresh() }
             .sheet(item: $bottleType) { type in BottleSheet(type: type) }
             .sheet(item: $diaperType) { type in DiaperSheet(type: type) }
             .sheet(isPresented: $showPump) { PumpSheet() }
-            .sheet(isPresented: $showSettings) { SettingsView() }
         }
+    }
+
+    private var statusCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if store.isDemo {
+                Text("Demo mode · fictional sample family").font(.caption).foregroundStyle(YBABTheme.honey)
+            }
+            Text("Time since last feed").font(.caption.weight(.semibold)).foregroundStyle(YBABTheme.mist)
+            if let last = store.lastFeed {
+                Text(last.startedAt, style: .timer)
+                    .font(.system(size: 40, weight: .bold, design: .rounded))
+                    .foregroundStyle(YBABTheme.ivory)
+                Text(TrackerMath.detail(for: last, unit: store.unit)).foregroundStyle(YBABTheme.lavender)
+            } else {
+                Text("—").font(.largeTitle.bold()).foregroundStyle(YBABTheme.ivory)
+            }
+            HStack {
+                VStack(alignment: .leading) {
+                    Text("Last diaper").font(.caption).foregroundStyle(YBABTheme.mist)
+                    Text(store.lastDiaper?.diaperType.label ?? "—").font(.headline).foregroundStyle(YBABTheme.ivory)
+                }
+                Spacer()
+                VStack(alignment: .trailing) {
+                    Text("Last pump").font(.caption).foregroundStyle(YBABTheme.mist)
+                    Text(store.lastPump.map { TrackerMath.displayQuantity($0.resolvedTotalMl, unit: store.unit) } ?? "—")
+                        .font(.headline).foregroundStyle(YBABTheme.ivory)
+                }
+            }
+            Picker("Unit", selection: Binding(get: { store.unit }, set: { store.setUnit($0) })) {
+                Text("mL").tag(VolumeUnit.ml)
+                Text("oz").tag(VolumeUnit.oz)
+            }
+            .pickerStyle(.segmented)
+        }
+        .liquidGlassCard()
+    }
+
+    private var logActions: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let start = store.activeFeedStart {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Nursing \(store.activeFeedType?.label ?? "")").foregroundStyle(YBABTheme.lavender)
+                    Text(start, style: .timer).font(.largeTitle.monospacedDigit()).foregroundStyle(YBABTheme.ivory)
+                    Button("Save feed") { Task { await store.saveActiveNursing() } }.buttonStyle(PrimaryButton())
+                }
+                .liquidGlassCard(tint: YBABTheme.lavender)
+            }
+            if let start = store.activePumpStart {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Pumping").foregroundStyle(YBABTheme.pump)
+                    Text(start, style: .timer).font(.largeTitle.monospacedDigit()).foregroundStyle(YBABTheme.ivory)
+                    Button("Save pump") { showPump = true }.buttonStyle(PrimaryButton())
+                }
+                .liquidGlassCard(tint: YBABTheme.pump)
+            }
+            Text("Log a pump").font(.headline).foregroundStyle(YBABTheme.ivory)
+            HStack {
+                Button("Start pump timer") { store.startPump() }
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .liquidGlassCard(radius: 16, tint: YBABTheme.pump)
+                    .disabled(store.activePumpStart != nil)
+                Button("Manual pump") { showPump = true }
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .liquidGlassCard(radius: 16, tint: YBABTheme.pump)
+            }
+            Text("Log a feed").font(.headline).foregroundStyle(YBABTheme.ivory)
+            HStack {
+                ForEach([FeedType.breastNursingLeft, .breastNursingRight, .breastNursingBoth]) { t in
+                    Button(t.label.replacingOccurrences(of: "Nursing · ", with: "")) { store.startNursing(t) }
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .liquidGlassCard(radius: 16)
+                        .disabled(store.activeFeedStart != nil)
+                }
+            }
+            HStack {
+                Button("Breast milk bottle") { bottleType = .breastMilkBottle }
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .liquidGlassCard(radius: 16, tint: YBABTheme.bottle)
+                Button("Formula bottle") { bottleType = .formulaBottle }
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .liquidGlassCard(radius: 16, tint: YBABTheme.bottle)
+            }
+            Text("Log a diaper").font(.headline).foregroundStyle(YBABTheme.ivory)
+            HStack {
+                ForEach(DiaperType.allCases) { t in
+                    Button(t.label) { diaperType = t }
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .liquidGlassCard(radius: 16, tint: YBABTheme.diaper)
+                }
+            }
+            if let error = store.error { Text(error).foregroundStyle(YBABTheme.rose) }
+        }
+    }
+
+    private var todayStats: some View {
+        let todayFeeds = store.feeds.filter { Calendar.current.isDateInToday($0.startedAt) }
+        let todayDiapers = store.diapers.filter { Calendar.current.isDateInToday($0.changedAt) }
+        let todayPumps = store.pumps.filter { Calendar.current.isDateInToday($0.startedAt) }
+        return VStack(alignment: .leading, spacing: 8) {
+            Text("Today").font(.headline).foregroundStyle(YBABTheme.ivory)
+            AccentGlassCard(accent: YBABTheme.pump) {
+                metric("Pump sessions", "\(todayPumps.count)")
+                metric("Pump volume", TrackerMath.displayQuantity(todayPumps.map(\.resolvedTotalMl).reduce(0, +), unit: store.unit))
+            }
+            AccentGlassCard(accent: YBABTheme.bottle) {
+                metric("Feeds", "\(todayFeeds.count)")
+                metric("Bottle volume", TrackerMath.displayQuantity(todayFeeds.filter(\.feedType.isBottle).compactMap(\.quantityMl).reduce(0, +), unit: store.unit))
+            }
+            AccentGlassCard(accent: YBABTheme.diaper) {
+                metric("Diapers", "\(todayDiapers.count)")
+            }
+        }
+    }
+
+    private var recentActivity: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Recent activity").font(.headline).foregroundStyle(YBABTheme.ivory)
+            ForEach(store.feeds.prefix(4)) { feed in
+                Text(TrackerMath.detail(for: feed, unit: store.unit)).foregroundStyle(YBABTheme.ivory).liquidGlassCard()
+            }
+            ForEach(store.diapers.prefix(3)) { diaper in
+                Text("\(diaper.diaperType.label) diaper").foregroundStyle(YBABTheme.ivory).liquidGlassCard()
+            }
+        }
+    }
+
+    private func metric(_ label: String, _ value: String) -> some View {
+        HStack {
+            Text(label).foregroundStyle(YBABTheme.ivory)
+            Spacer()
+            Text(value).fontWeight(.semibold).foregroundStyle(YBABTheme.ivory)
+        }
+        .padding(.vertical, 6)
     }
 }
 
@@ -220,37 +346,45 @@ struct ReportsScreen: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    HStack(spacing: 8) {
-                        Picker("View", selection: $view) {
-                            ForEach(ReportView.allCases) { Text($0.rawValue).tag($0) }
+            AdaptiveWidthReader { wide, _ in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        HStack(spacing: 8) {
+                            Picker("View", selection: $view) {
+                                ForEach(ReportView.allCases) { Text($0.rawValue).tag($0) }
+                            }
+                            .pickerStyle(.segmented)
+                            Button { filterOpen.toggle() } label: {
+                                Image(systemName: "slider.horizontal.3").frame(width: 36, height: 36)
+                            }
+                            .liquidGlassPill()
                         }
-                        .pickerStyle(.segmented)
-                        Button { filterOpen.toggle() } label: {
-                            Image(systemName: "slider.horizontal.3")
-                                .frame(width: 36, height: 36)
+                        if filterOpen {
+                            HStack {
+                                filterChip("Pump", $showPump)
+                                filterChip("Bottle", $showFeeds)
+                                filterChip("Diapers", $showDiapers)
+                            }
                         }
-                        .liquidGlassPill()
-                    }
-                    if filterOpen {
-                        HStack {
-                            filterChip("Pump", $showPump)
-                            filterChip("Bottle", $showFeeds)
-                            filterChip("Diapers", $showDiapers)
+                        if view != .list { weekStrip }
+                        if view == .list {
+                            listBody
+                        } else if wide && view == .day {
+                            HStack(alignment: .top, spacing: 16) {
+                                VStack(alignment: .leading, spacing: 12) { summaryCards(aggregate: false) }
+                                    .frame(maxWidth: .infinity, alignment: .top)
+                                dayTimeline.frame(maxWidth: .infinity, alignment: .top)
+                            }
+                        } else {
+                            summaryCards(aggregate: view != .day)
+                            if view == .day { dayTimeline }
                         }
                     }
-                    if view != .list { weekStrip }
-                    if view == .list {
-                        listBody
-                    } else {
-                        summaryCards(aggregate: view != .day)
-                        if view == .day { dayTimeline }
-                    }
+                    .padding()
+                    .padding(.bottom, 88)
                 }
-                .padding()
             }
-            .background(YBABTheme.night.ignoresSafeArea())
+            .ybabScreen()
             .navigationTitle("Reports")
             .refreshable { await store.refresh() }
         }
@@ -267,9 +401,7 @@ struct ReportsScreen: View {
             HStack {
                 ForEach(days, id: \.self) { d in
                     let on = Calendar.current.isDate(d, inSameDayAs: day)
-                    Button {
-                        day = d
-                    } label: {
+                    Button { day = d } label: {
                         VStack(spacing: 4) {
                             Text(d.formatted(.dateTime.weekday(.narrow))).font(.caption2).foregroundStyle(YBABTheme.mist)
                             Text("\(Calendar.current.component(.day, from: d))")
@@ -278,7 +410,6 @@ struct ReportsScreen: View {
                                 .frame(width: 32, height: 32)
                                 .background(on ? Color.white : Color.clear)
                                 .clipShape(Circle())
-                                .shadow(color: on ? Color.white.opacity(0.45) : .clear, radius: 8)
                         }
                     }
                     .frame(maxWidth: .infinity)
@@ -342,25 +473,13 @@ struct ReportsScreen: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(hourLabel(hour)).font(.caption2).foregroundStyle(YBABTheme.mist)
                         if showPump {
-                            ForEach(dayPumps.filter { Calendar.current.component(.hour, from: $0.startedAt) >= hour && Calendar.current.component(.hour, from: $0.startedAt) < hour + 4 }) { p in
-                                Text("Pump")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(YBABTheme.night)
-                                    .padding(.horizontal, 8).padding(.vertical, 4)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .background(YBABTheme.pump)
-                                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                            ForEach(dayPumps.filter { Calendar.current.component(.hour, from: $0.startedAt) >= hour && Calendar.current.component(.hour, from: $0.startedAt) < hour + 4 }) { _ in
+                                timelineBar("Pump", YBABTheme.pump)
                             }
                         }
                         if showFeeds {
                             ForEach(dayFeeds.filter { Calendar.current.component(.hour, from: $0.startedAt) >= hour && Calendar.current.component(.hour, from: $0.startedAt) < hour + 4 }) { f in
-                                Text(f.feedType.isBottle ? "Bottle" : "Nurse")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(YBABTheme.night)
-                                    .padding(.horizontal, 8).padding(.vertical, 4)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .background(f.feedType.isBottle ? YBABTheme.bottle : YBABTheme.lavender)
-                                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                                timelineBar(f.feedType.isBottle ? "Bottle" : "Nurse", f.feedType.isBottle ? YBABTheme.bottle : YBABTheme.lavender)
                             }
                         }
                     }
@@ -406,6 +525,16 @@ struct ReportsScreen: View {
         }
     }
 
+    private func timelineBar(_ title: String, _ color: Color) -> some View {
+        Text(title)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(YBABTheme.night)
+            .padding(.horizontal, 8).padding(.vertical, 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(color)
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+    }
+
     private func metricRow(_ label: String, _ value: String, bold: Bool = false) -> some View {
         HStack {
             Text(label).font(bold ? .headline : .body).foregroundStyle(YBABTheme.ivory)
@@ -427,14 +556,14 @@ struct ReportsScreen: View {
     private var dayFeeds: [FeedLog] { store.feeds.filter { Calendar.current.isDate($0.startedAt, inSameDayAs: day) } }
     private var dayDiapers: [DiaperLog] { store.diapers.filter { Calendar.current.isDate($0.changedAt, inSameDayAs: day) } }
     private var dayPumps: [PumpLog] { store.pumps.filter { Calendar.current.isDate($0.startedAt, inSameDayAs: day) } }
-
     private var dayStats: DayStats { stats(feeds: dayFeeds, diapers: dayDiapers, pumps: dayPumps) }
     private var weekStats: DayStats {
         let start = Calendar.current.date(byAdding: .day, value: -6, to: Calendar.current.startOfDay(for: day)) ?? day
+        let end = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: day)) ?? day
         return stats(
-            feeds: store.feeds.filter { $0.startedAt >= start && $0.startedAt < Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: day))! },
-            diapers: store.diapers.filter { $0.changedAt >= start && $0.changedAt < Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: day))! },
-            pumps: store.pumps.filter { $0.startedAt >= start && $0.startedAt < Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: day))! }
+            feeds: store.feeds.filter { $0.startedAt >= start && $0.startedAt < end },
+            diapers: store.diapers.filter { $0.changedAt >= start && $0.changedAt < end },
+            pumps: store.pumps.filter { $0.startedAt >= start && $0.startedAt < end }
         )
     }
 
@@ -457,10 +586,8 @@ struct ReportsScreen: View {
 
     private func weekDays(containing date: Date) -> [Date] {
         let cal = Calendar.current
-        let start = cal.date(from: cal.dateComponents([.yearForWeekOfYear, .weekOfYear], from: date)) ?? date
-        // Force Sunday-start to match the web strip.
-        let weekday = cal.component(.weekday, from: date) // 1 = Sunday
-        let sunday = cal.date(byAdding: .day, value: -(weekday - 1), to: cal.startOfDay(for: date)) ?? start
+        let weekday = cal.component(.weekday, from: date)
+        let sunday = cal.date(byAdding: .day, value: -(weekday - 1), to: cal.startOfDay(for: date)) ?? date
         return (0..<7).compactMap { cal.date(byAdding: .day, value: $0, to: sunday) }
     }
 
@@ -485,72 +612,4 @@ private struct DayStats {
     var dirty: Int
     var mixed: Int
     var diaperCount: Int
-}
-
-struct DevelopmentScreen: View {
-    var body: some View {
-        NavigationStack {
-            WebView(url: URL(string: SupabaseConfig.siteURL)!)
-                .navigationTitle("Development")
-                .navigationBarTitleDisplayMode(.inline)
-        }
-    }
-}
-
-struct WebView: UIViewRepresentable {
-    let url: URL
-    func makeUIView(context: Context) -> WKWebView { WKWebView() }
-    func updateUIView(_ view: WKWebView, context: Context) {
-        if view.url == nil { view.load(URLRequest(url: url)) }
-    }
-}
-
-struct SettingsView: View {
-    @EnvironmentObject var store: AppStore
-    @EnvironmentObject var live: LiveActivityManager
-    @Environment(\.dismiss) var dismiss
-    @State private var url = SupabaseConfig.url
-    @State private var key = SupabaseConfig.anonKey
-    @State private var invite: String?
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section("Supabase") {
-                    TextField("Project URL", text: $url).textInputAutocapitalization(.never)
-                    TextField("Anon / publishable key", text: $key).textInputAutocapitalization(.never)
-                    Button("Save configuration") { SupabaseConfig.save(url: url, anonKey: key) }
-                    Text("Use the same public URL and anon key as the web app. Never paste the service-role key.")
-                        .font(.footnote).foregroundStyle(.secondary)
-                }
-                Section("Live Activities") {
-                    Toggle("Show time since last feed", isOn: $live.enabled)
-                        .onChange(of: live.enabled) { _, on in
-                            Task {
-                                if on { await store.refreshLiveActivity() } else { await live.endAll() }
-                            }
-                        }
-                    Button("Start Live Activity") {
-                        Task { await live.startManual(babyName: store.babyName, lastFeed: store.lastFeed, unit: store.unit) }
-                    }
-                    Button("End Live Activity", role: .destructive) { Task { await live.endAll() } }
-                    Text("The Lock Screen timer uses SwiftUI’s built-in ticking clock, so it keeps counting without push notifications or a paid Apple Developer account.")
-                        .font(.footnote)
-                }
-                Section("Family sharing") {
-                    Button("Create invitation link") {
-                        Task { invite = await store.createInvite() }
-                    }
-                    if let invite { Text(invite).font(.footnote).textSelection(.enabled) }
-                    Text("Your partner can open the link on the web, or paste the token on the Join screen in this app.")
-                        .font(.footnote)
-                }
-                if store.session != nil {
-                    Button("Sign out", role: .destructive) { store.signOut(); dismiss() }
-                }
-            }
-            .navigationTitle("Settings")
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } } }
-        }
-    }
 }

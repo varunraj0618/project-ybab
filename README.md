@@ -1,47 +1,57 @@
-# Project YBAB — Version 5.0 · Family Cloud Edition
+# Project YBAB — native iPhone app
 
 *Little moments. Big beginnings.*
 
-A private, installable (PWA) newborn and infant development companion for two parents. Built with React + TypeScript + Vite + Tailwind, backed by Supabase (Postgres + Row Level Security, Auth magic links, private Storage, Realtime) and hosted for free on GitHub Pages.
+Project YBAB is a private family companion for two parents. This repository is the **native SwiftUI iOS app** plus the Supabase schema that stores family data. There is no web frontend.
 
-- **Live:** https://varunraj0618.github.io/project-ybab/
-- **Today** – age, this week's chapter, today's activities, family feed, urgent signs
-- **Stages** – 52-week timeline (weeks 1–20 published, 21–52 planned) with week guides
-- **Tracker** – feeds, pumps & diapers (time since last feed, one-tap logging, Day/Week/List/Summary reports, history)
-- **Tracking** – developmental observations (observed / not yet / unsure) and CDC milestone checkpoints
-- **Journal (Magic Memories)** – shared memories with private photos
-- **Library, Play studio** (high-contrast cards, full-screen viewer, print), **Health center** + symptom observation tool
-- **Family** – invite your partner (two parents, equal access), live sync, export, delete, sign out
-- **Beta** – invitation-only access, feedback form, admin portal (aggregates only)
+- **Tracker** — nursing L/R, breast-milk and formula bottles, pump sessions, diapers, Lock Screen and Dynamic Island Live Activities
+- **Reports** — Day | Week | List | Summary with a 7-day calendar strip and hourly timeline
+- **Develop** — 52-week curriculum (weeks 1–20 published), activities, parenting lessons, skills observations, play studio, health guides
+- **Journal** — Magic Memories with create, edit, delete, and optional private photos
+- **Family** — email + password login, baby profile, partner invite/join, isolated families for friends, activity feed
+- **Demo Mode** — explore every tab offline with a fictional sample family
+
+The UI uses Liquid Glass (`.glassEffect()` on iOS 26, frosted material fallback on iOS 17–18) and adaptive layouts for standard iPhones and unfolded iPhone Duo / wide screens.
 
 > Educational information only — not medical advice. In an emergency call 911.
 
-## Quick start
+## iOS app
 
-```bash
-npm ci
-npm run dev          # http://localhost:5173 — demo mode unless .env.local has Supabase values
-npm run verify       # typecheck + lint + unit & RLS tests + build + security scan
+Open `ios/YBAB.xcodeproj` in Xcode, or sideload the unsigned IPA from GitHub Actions.
+
+See [ios/README.md](ios/README.md) for SideStore / AltStore / Xcode install with a free Apple ID ($0, no paid entitlements).
+
+The app is universal (`TARGETED_DEVICE_FAMILY = 1,2`), supports portrait and landscape, and uses size classes so it fills iPhone Duo’s inner display edge-to-edge.
+
+## Supabase
+
+Apply the SQL migrations in `supabase/migrations/` **in order**:
+
+1. `20261204000100_helpers.sql`
+2. `20261204000200_core_schema.sql`
+3. `20261204000300_rls_policies.sql`
+4. `20261204000400_functions_and_triggers.sql`
+5. `20261204000500_storage.sql`
+6. `20261204000600_realtime.sql`
+7. `20261204000700_seed_curriculum.sql`
+8. `20261204000800_advisor_fixes.sql`
+9. `20261219000900_feed_diaper_tracker.sql`
+10. `20261219001000_pump_logs.sql`
+
+The iOS client uses the public project URL and **anon / publishable** key only. Never ship the service-role key.
+
+GitHub Actions injects `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` repository variables into the IPA when they are set. You can also paste the anon key in the app.
+
+Enable email + password in Supabase Auth. Partners share one family; a new account that creates its own family stays isolated.
+
+## CI
+
+**Actions → iOS unsigned IPA** builds on `macos-latest`, runs Swift unit tests, and uploads `YBAB-unsigned.ipa`.
+
+## Layout
+
 ```
-
-Without `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` the app runs in **demo mode**: a fictional sample family stored only in the browser's localStorage.
-
-## Docs
-
-- [docs/SETUP.md](docs/SETUP.md) – Supabase project, migrations, auth URLs, first admin
-- [docs/DEPLOY.md](docs/DEPLOY.md) – GitHub Pages workflow and repository variables
-- [docs/SECURITY.md](docs/SECURITY.md) – privacy model, RLS, keys, service worker
-- [docs/BETA.md](docs/BETA.md) – beta testing checklist
-- [docs/REFERENCES.md](docs/REFERENCES.md) – pediatric sources used in the content
-
-## Project layout
-
-```
-src/            app (pages, components, data/curriculum, features, lib)
-supabase/       migrations (10, in order), functions/delete-account (Edge Function)
-ios/            native SwiftUI app with Live Activities (see ios/README.md)
-tests/unit      Vitest unit + component tests
-tests/sql       PGlite tests that run the real migrations and prove family isolation
-scripts/        icon/illustration generators, seed SQL generator, screenshots, security scan
-.github/        Pages deploy workflow
+ios/                     SwiftUI app, Live Activities widget, unit tests, project.yml
+supabase/migrations/     schema, RLS, curriculum seed, tracker tables
+.github/workflows/       iOS unsigned IPA workflow
 ```

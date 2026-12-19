@@ -6,6 +6,10 @@ on:
     paths:
       - 'ios/**'
       - '.github/workflows/ios-build.yml'
+  pull_request:
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios-build.yml'
 
 jobs:
   build:
@@ -29,6 +33,27 @@ jobs:
           p.write_bytes(plistlib.dumps(info))
           print('Supabase URL set; anon key present:' , bool(key))
           PY
+
+      - name: Run Swift unit tests
+        run: |
+          DEST=$(python3 - <<'PY'
+          import subprocess, re
+          out = subprocess.check_output(['xcrun', 'simctl', 'list', 'devices', 'available'], text=True)
+          for line in out.splitlines():
+              m = re.search(r'(iPhone[^(]+)\s+\(([A-F0-9-]+)\)', line)
+              if m:
+                  print(f"platform=iOS Simulator,id={m.group(2)}")
+                  break
+          PY
+          )
+          test -n "$DEST"
+          xcodebuild \
+            -project ios/YBAB.xcodeproj \
+            -scheme YBAB \
+            -destination "$DEST" \
+            -configuration Debug \
+            test \
+            CODE_SIGNING_ALLOWED=NO
 
       - name: Build unsigned archive
         run: |

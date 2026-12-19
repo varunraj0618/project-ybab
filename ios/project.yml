@@ -7,7 +7,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.9"
-    TARGETED_DEVICE_FAMILY: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
     IPHONEOS_DEPLOYMENT_TARGET: "17.0"
 targets:
   YBAB:
@@ -23,7 +23,7 @@ targets:
         GENERATE_INFOPLIST_FILE: false
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_ENTITLEMENTS: ""
-        TARGETED_DEVICE_FAMILY: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
     dependencies:
       - target: YBABWidget
         embed: true
@@ -41,13 +41,35 @@ targets:
         INFOPLIST_FILE: YBABWidget/Info.plist
         GENERATE_INFOPLIST_FILE: false
         CODE_SIGN_ENTITLEMENTS: ""
+        TARGETED_DEVICE_FAMILY: "1,2"
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
         SKIP_INSTALL: true
     info:
       path: YBABWidget/Info.plist
+  YBABTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: YBABTests
+      - path: YBAB/AgeMath.swift
+      - path: YBAB/ContentLibrary.swift
+      - path: YBAB/Models.swift
+      - path: YBAB/FamilyModels.swift
+      - path: YBAB/AdaptiveLayout.swift
+      - path: YBAB/Resources/content.json
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.ybab.tracker.tests
+        GENERATE_INFOPLIST_FILE: true
+        TARGETED_DEVICE_FAMILY: "1,2"
+        TEST_HOST: ""
 schemes:
   YBAB:
     build:
       targets:
         YBAB: all
         YBABWidget: all
+        YBABTests: [test]
+    test:
+      targets:
+        - YBABTests
