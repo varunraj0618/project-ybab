@@ -17,6 +17,7 @@ const OnboardingPage = page(() => import('./pages/OnboardingPage'), 'OnboardingP
 const StagesPage = page(() => import('./pages/StagesPage'), 'StagesPage');
 const WeekDetailPage = page(() => import('./pages/WeekDetailPage'), 'WeekDetailPage');
 const TrackingPage = page(() => import('./pages/TrackingPage'), 'TrackingPage');
+const TrackerPage = page(() => import('./pages/TrackerPage'), 'TrackerPage');
 const JournalPage = page(() => import('./pages/JournalPage'), 'JournalPage');
 const LessonPage = page(() => import('./pages/LessonPage'), 'LessonPage');
 const LibraryPage = page(() => import('./pages/LibraryPage'), 'LibraryPage');
@@ -54,6 +55,7 @@ export default function App() {
           <Route path="stages" element={<StagesPage />} />
           <Route path="stages/:week" element={<WeekDetailPage />} />
           <Route path="tracking" element={<TrackingPage />} />
+          <Route path="tracker" element={<TrackerPage />} />
           <Route path="journal" element={<JournalPage />} />
           <Route path="library" element={<LibraryPage />} />
           <Route path="lessons/:id" element={<LessonPage />} />

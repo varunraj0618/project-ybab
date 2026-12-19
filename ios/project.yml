@@ -1,0 +1,53 @@
+name: YBAB
+options:
+  bundleIdPrefix: app.ybab
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    TARGETED_DEVICE_FAMILY: "1"
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+targets:
+  YBAB:
+    type: application
+    platform: iOS
+    sources:
+      - path: YBAB
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.ybab.tracker
+        INFOPLIST_FILE: YBAB/Info.plist
+        GENERATE_INFOPLIST_FILE: false
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_ENTITLEMENTS: ""
+        TARGETED_DEVICE_FAMILY: "1"
+    dependencies:
+      - target: YBABWidget
+        embed: true
+    info:
+      path: YBAB/Info.plist
+  YBABWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: YBABWidget
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.ybab.tracker.widget
+        INFOPLIST_FILE: YBABWidget/Info.plist
+        GENERATE_INFOPLIST_FILE: false
+        CODE_SIGN_ENTITLEMENTS: ""
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
+        SKIP_INSTALL: true
+    info:
+      path: YBABWidget/Info.plist
+schemes:
+  YBAB:
+    build:
+      targets:
+        YBAB: all
+        YBABWidget: all

@@ -1,7 +1,7 @@
 import { PageHeader, GlassCard } from '../components/ui';
 
 const sections: [string, string[]][] = [
-  ['What we collect', ['Your email address (for passwordless sign-in), your display name and role.', 'Your baby’s nickname, date of birth and optional due date — a nickname is fine; you don’t need to use a legal name.', 'What you choose to record: observations, activities, lessons, journal entries and optional photos.']],
+  ['What we collect', ['Your email address (for sign-in with a password or a magic link), your display name and role.', 'Your baby’s nickname, date of birth and optional due date — a nickname is fine; you don’t need to use a legal name.', 'What you choose to record: observations, activities, lessons, journal entries, optional photos, and feeds & diaper changes.']],
   ['Who can see it', ['Only the parents in your family workspace (at most two) can read your baby’s records. This is enforced by the database itself (Row Level Security), not just the app.', 'Photos are stored in a private bucket and shown only through short-lived signed links.', 'Beta administrators see only aggregate counts and feedback you choose to send — never your baby’s records, journal or photos.']],
   ['What we don’t do', ['No advertising, no third-party analytics or behavioral tracking.', 'No selling or sharing of data.', 'No sending your baby’s information to AI services.']],
   ['Your controls', ['Export everything as a JSON file from Family settings at any time.', 'Leave the family (co-parent) or delete the whole family workspace (owner).', 'Delete your account entirely; this removes your sign-in and profile.']],

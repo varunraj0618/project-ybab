@@ -43,6 +43,27 @@ describe('demo repository (fictional data, device-only)', () => {
     const out = await repo.exportAll();
     expect(JSON.stringify(out)).toContain('journal');
   });
+  it('seeds demo feeds and diapers and can log, edit and delete them', async () => {
+    const s0 = (await repo.load())!;
+    expect(s0.feedLogs.length).toBeGreaterThan(0);
+    expect(s0.diaperLogs.length).toBeGreaterThan(0);
+    await repo.saveFeed({ startedAt: new Date().toISOString(), feedType: 'formula_bottle', quantityMl: 70, notes: 'demo bottle' });
+    let s = (await repo.load())!;
+    const logged = s.feedLogs.find((f) => f.notes === 'demo bottle')!;
+    expect(logged.quantityMl).toBe(70);
+    await repo.saveFeed({ id: logged.id, startedAt: logged.startedAt, feedType: 'breast_milk_bottle', quantityMl: 65, notes: 'edited' });
+    s = (await repo.load())!;
+    expect(s.feedLogs.find((f) => f.id === logged.id)!.feedType).toBe('breast_milk_bottle');
+    await repo.deleteFeed(logged.id);
+    await repo.saveDiaper({ changedAt: new Date().toISOString(), diaperType: 'mixed', notes: 'night' });
+    s = (await repo.load())!;
+    const d = s.diaperLogs.find((x) => x.notes === 'night')!;
+    expect(d.diaperType).toBe('mixed');
+    await repo.deleteDiaper(d.id);
+    s = (await repo.load())!;
+    expect(s.feedLogs.find((f) => f.id === logged.id)).toBeUndefined();
+    expect(s.diaperLogs.find((x) => x.id === d.id)).toBeUndefined();
+  });
 });
 
 describe('helpers', () => {

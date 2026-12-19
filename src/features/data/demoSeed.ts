@@ -1,4 +1,4 @@
-import type { FamilyState } from '../../types';
+import type { DiaperLog, FamilyState, FeedLog } from '../../types';
 import { addDays, toISODate } from '../../lib/age';
 
 // Fictional sample family for demo mode only. No real people or babies.
@@ -8,9 +8,18 @@ export const DEMO_MOM = 'demo-parent-sam';
 export function createDemoState(today: Date = new Date()): FamilyState {
   const dob = addDays(today, -24); // 24 days old → week 4, "The Wiggler"
   const d = (n: number) => toISODate(addDays(today, -n));
-  const ts = (daysAgo: number, h = 9) => { const x = addDays(today, -daysAgo); x.setHours(h, 15, 0, 0); return x.toISOString(); };
+  const ts = (daysAgo: number, h = 9, m = 15) => { const x = addDays(today, -daysAgo); x.setHours(h, m, 0, 0); return x.toISOString(); };
   const familyId = 'demo-family';
   const babyId = 'demo-baby';
+  const feed = (id: string, daysAgo: number, h: number, m: number, feedType: FeedLog['feedType'], extra: Partial<FeedLog> = {}): FeedLog => ({
+    id, babyId, createdBy: extra.createdBy ?? DEMO_MOM, createdByName: extra.createdByName ?? 'Sam',
+    startedAt: ts(daysAgo, h, m), endedAt: extra.endedAt ?? null, durationSeconds: extra.durationSeconds ?? null,
+    feedType, quantityMl: extra.quantityMl ?? null, notes: extra.notes ?? '', createdAt: ts(daysAgo, h, m), updatedAt: ts(daysAgo, h, m),
+  });
+  const diaper = (id: string, daysAgo: number, h: number, m: number, diaperType: DiaperLog['diaperType'], who: 'Alex' | 'Sam' = 'Alex'): DiaperLog => ({
+    id, babyId, createdBy: who === 'Alex' ? DEMO_DAD : DEMO_MOM, createdByName: who,
+    changedAt: ts(daysAgo, h, m), diaperType, notes: '', createdAt: ts(daysAgo, h, m), updatedAt: ts(daysAgo, h, m),
+  });
   return {
     profile: { id: DEMO_DAD, displayName: 'Alex', role: 'Dad' },
     family: { id: familyId, name: 'The Bean Team', createdAt: ts(20) },
@@ -32,6 +41,34 @@ export function createDemoState(today: Date = new Date()): FamilyState {
     lessonCompletions: [
       { id: 'l1', babyId, lessonId: 'safe-newborn-sleep', completedBy: DEMO_MOM, completedByName: 'Sam', completedAt: ts(15) },
       { id: 'l2', babyId, lessonId: 'gas-grunting-digestion', completedBy: DEMO_DAD, completedByName: 'Alex', completedAt: ts(1, 21) },
+    ],
+    feedLogs: [
+      feed('f1', 0, 6, 10, 'breast_nursing_left', { durationSeconds: 14 * 60, endedAt: ts(0, 6, 24), createdBy: DEMO_MOM, createdByName: 'Sam' }),
+      feed('f2', 0, 9, 5, 'formula_bottle', { quantityMl: 90, createdBy: DEMO_DAD, createdByName: 'Alex' }),
+      feed('f3', 0, 12, 20, 'breast_milk_bottle', { quantityMl: 80, createdBy: DEMO_MOM, createdByName: 'Sam' }),
+      feed('f4', 1, 7, 0, 'breast_nursing_both', { durationSeconds: 18 * 60, endedAt: ts(1, 7, 18) }),
+      feed('f5', 1, 10, 30, 'formula_bottle', { quantityMl: 100, createdBy: DEMO_DAD, createdByName: 'Alex' }),
+      feed('f6', 1, 14, 0, 'breast_milk_bottle', { quantityMl: 85 }),
+      feed('f7', 1, 18, 15, 'breast_nursing_right', { durationSeconds: 12 * 60, endedAt: ts(1, 18, 27) }),
+      feed('f8', 1, 22, 0, 'formula_bottle', { quantityMl: 90, createdBy: DEMO_DAD, createdByName: 'Alex' }),
+      feed('f9', 2, 8, 0, 'breast_milk_bottle', { quantityMl: 75 }),
+      feed('f10', 2, 12, 10, 'formula_bottle', { quantityMl: 95, createdBy: DEMO_DAD, createdByName: 'Alex' }),
+      feed('f11', 2, 16, 40, 'breast_nursing_left', { durationSeconds: 16 * 60, endedAt: ts(2, 16, 56) }),
+      feed('f12', 2, 21, 5, 'formula_bottle', { quantityMl: 90 }),
+    ],
+    diaperLogs: [
+      diaper('d1', 0, 6, 30, 'wet', 'Sam'),
+      diaper('d2', 0, 9, 20, 'mixed', 'Alex'),
+      diaper('d3', 0, 12, 40, 'wet', 'Sam'),
+      diaper('d4', 1, 7, 25, 'dirty', 'Sam'),
+      diaper('d5', 1, 11, 0, 'wet', 'Alex'),
+      diaper('d6', 1, 15, 10, 'wet', 'Sam'),
+      diaper('d7', 1, 19, 0, 'mixed', 'Alex'),
+      diaper('d8', 1, 22, 20, 'dry', 'Alex'),
+      diaper('d9', 2, 8, 20, 'wet', 'Sam'),
+      diaper('d10', 2, 13, 0, 'dirty', 'Alex'),
+      diaper('d11', 2, 17, 30, 'wet', 'Sam'),
+      diaper('d12', 2, 21, 40, 'mixed', 'Alex'),
     ],
     journal: [
       { id: 'j1', babyId, category: 'first-eye-contact', title: 'First long look', description: 'Bean held eye contact for what felt like forever during the 6am feed.', entryDate: d(2), babyAgeDays: 22, authorId: DEMO_MOM, authorName: 'Sam', photoPath: null, createdAt: ts(2, 7), updatedAt: ts(2, 7) },

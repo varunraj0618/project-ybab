@@ -52,6 +52,8 @@ beforeAll(async () => {
   journalA = (await one<{ id: string }>(`insert into public.journal_entries (family_id, baby_id, category, title) values ($1, $2, 'first-smile', 'First smile') returning id`, [famA, babyA])).id;
   await db.query('insert into public.journal_attachments (family_id, journal_entry_id, storage_path) values ($1, $2, $3)', [famA, journalA, `${famA}/${journalA}/p.jpg`]);
   await db.query(`insert into storage.objects (bucket_id, name) values ('family-photos', $1)`, [`${famA}/${journalA}/p.jpg`]);
+  await db.query(`insert into public.feed_logs (family_id, baby_id, feed_type, quantity_ml, started_at) values ($1, $2, 'formula_bottle', 90, now())`, [famA, babyA]);
+  await db.query(`insert into public.diaper_logs (family_id, baby_id, diaper_type) values ($1, $2, 'wet')`, [famA, babyA]);
 
   await as(U.b1);
   famB = (await one<{ id: string }>(`select public.create_family_with_baby('Blake', 'Mom', 'Family B', 'Pip', current_date - 40, null, false) as id`)).id;
@@ -59,10 +61,10 @@ beforeAll(async () => {
   await db.query(`insert into public.journal_entries (family_id, baby_id, category, title) values ($1, $2, 'bonding', 'B memory')`, [famB, babyB]);
 });
 
-const privateTables = ['baby_profiles', 'developmental_observations', 'activity_completions', 'lesson_completions', 'journal_entries', 'journal_attachments', 'family_activity_events', 'family_members', 'family_invitations'];
+const privateTables = ['baby_profiles', 'developmental_observations', 'activity_completions', 'lesson_completions', 'journal_entries', 'journal_attachments', 'family_activity_events', 'family_members', 'family_invitations', 'feed_logs', 'diaper_logs'];
 
 describe('migrations', () => {
-  it('apply cleanly in order', () => { expect(migrations.length).toBe(8); expect(famA).toBeTruthy(); expect(famB).toBeTruthy(); });
+  it('apply cleanly in order', () => { expect(migrations.length).toBe(9); expect(famA).toBeTruthy(); expect(famB).toBeTruthy(); });
   it('seed public curriculum', async () => {
     await as(null);
     expect(await count('select count(*)::int as n from public.curriculum_weeks')).toBeGreaterThan(0);
@@ -73,7 +75,7 @@ describe('migrations', () => {
 describe('family isolation (RLS)', () => {
   it('family A sees its own records', async () => {
     await as(U.a1);
-    for (const t of ['developmental_observations', 'activity_completions', 'lesson_completions', 'journal_entries', 'journal_attachments']) {
+    for (const t of ['developmental_observations', 'activity_completions', 'lesson_completions', 'journal_entries', 'journal_attachments', 'feed_logs', 'diaper_logs']) {
       expect(await count(`select count(*)::int as n from public.${t} where family_id = $1`, [famA]), t).toBe(1);
     }
     expect(await count('select count(*)::int as n from public.family_activity_events where family_id = $1', [famA])).toBeGreaterThanOrEqual(4);
@@ -96,6 +98,9 @@ describe('family isolation (RLS)', () => {
     // Using its own family_id with A's baby is blocked by the composite foreign key.
     await expect(db.query(`insert into public.journal_entries (family_id, baby_id, category, title) values ($1, $2, 'custom', 'x')`, [famB, babyA])).rejects.toThrow();
     await expect(db.query('insert into public.developmental_observations (family_id, baby_id, skill_slug, status) values ($1, $2, $3, $4)', [famA, babyA, skill, 'observed'])).rejects.toThrow();
+    await expect(db.query(`insert into public.feed_logs (family_id, baby_id, feed_type) values ($1, $2, 'formula_bottle')`, [famA, babyA])).rejects.toThrow();
+    await expect(db.query(`insert into public.diaper_logs (family_id, baby_id, diaper_type) values ($1, $2, 'wet')`, [famA, babyA])).rejects.toThrow();
+    await expect(db.query(`insert into public.feed_logs (family_id, baby_id, feed_type) values ($1, $2, 'formula_bottle')`, [famB, babyA])).rejects.toThrow();
     const upd = await db.query('update public.journal_entries set title = $1 where id = $2', ['hacked', journalA]);
     expect(upd.affectedRows ?? 0).toBe(0);
     const upd2 = await db.query('update public.baby_profiles set nickname = $1 where id = $2', ['hacked', babyA]);
@@ -122,7 +127,7 @@ describe('family isolation (RLS)', () => {
 
   it('anonymous visitors cannot read private tables', async () => {
     await as(null);
-    for (const t of ['journal_entries', 'baby_profiles', 'profiles', 'families']) {
+    for (const t of ['journal_entries', 'baby_profiles', 'profiles', 'families', 'feed_logs', 'diaper_logs']) {
       await expect(db.query(`select count(*) from public.${t}`), t).rejects.toThrow(/permission denied/);
     }
     await expect(db.query(`select public.create_family_with_baby('x','Dad','x','x',current_date,null,false)`)).rejects.toThrow(/permission denied/);
@@ -135,6 +140,8 @@ describe('family isolation (RLS)', () => {
     const ov = (await one<{ o: { families: number } }>('select public.admin_overview() as o')).o;
     expect(ov.families).toBe(2);
     expect(await count('select count(*)::int as n from public.journal_entries')).toBe(0);
+    expect(await count('select count(*)::int as n from public.feed_logs')).toBe(0);
+    expect(await count('select count(*)::int as n from public.diaper_logs')).toBe(0);
     expect(await count(`select count(*)::int as n from storage.objects where bucket_id = 'family-photos'`)).toBe(0);
     await as(U.c);
     await expect(db.query('select public.admin_overview()')).rejects.toThrow(/Admins only/);
@@ -157,14 +164,19 @@ describe('partner invitations (two parents only)', () => {
   it('partner accepts and gets equal access to the family', async () => {
     await as(U.a2);
     expect(await count('select count(*)::int as n from public.journal_entries where family_id = $1', [famA])).toBe(0);
+    expect(await count('select count(*)::int as n from public.feed_logs where family_id = $1', [famA])).toBe(0);
     await db.query(`select public.accept_family_invitation($1, 'Sam', 'Mom')`, [token]);
     expect(await count('select count(*)::int as n from public.journal_entries where family_id = $1', [famA])).toBe(1);
+    expect(await count('select count(*)::int as n from public.feed_logs where family_id = $1', [famA])).toBe(1);
+    expect(await count('select count(*)::int as n from public.diaper_logs where family_id = $1', [famA])).toBe(1);
     await db.query(`update public.journal_entries set title = 'First big smile' where id = $1`, [journalA]);
   });
   it('the database stamps the real actor (cannot impersonate the other parent)', async () => {
     await as(U.a2);
     const r = await one<{ recorded_by: string }>(`update public.developmental_observations set status = 'unsure', recorded_by = $1 where family_id = $2 returning recorded_by`, [U.a1, famA]);
     expect(r.recorded_by).toBe(U.a2);
+    const feed = await one<{ created_by: string }>(`insert into public.feed_logs (family_id, baby_id, feed_type, created_by, started_at, ended_at) values ($1, $2, 'breast_nursing_left', $3, now() - interval '10 minutes', now()) returning created_by`, [famA, babyA, U.a1]);
+    expect(feed.created_by).toBe(U.a2);
   });
   it('used links cannot be reused, and a third parent cannot join', async () => {
     await as(U.c);
@@ -187,5 +199,6 @@ describe('data deletion', () => {
     expect(await count('select count(*)::int as n from public.journal_entries where family_id = $1', [famB])).toBe(0);
     expect(await count('select count(*)::int as n from public.baby_profiles where family_id = $1', [famB])).toBe(0);
     expect(await count('select count(*)::int as n from public.journal_entries where family_id = $1', [famA])).toBe(1);
+    expect(await count('select count(*)::int as n from public.feed_logs where family_id = $1', [famA])).toBeGreaterThanOrEqual(1);
   });
 });

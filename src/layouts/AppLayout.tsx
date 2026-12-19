@@ -1,5 +1,5 @@
 import { NavLink, Outlet, Link, useLocation } from 'react-router-dom';
-import { Home, Map, Activity, BookHeart, Users } from 'lucide-react';
+import { Home, Map, Activity, BookHeart, Users, Milk } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useApp } from '../features/data/AppProvider';
 import { cx } from '../components/ui';
@@ -7,8 +7,9 @@ import { useEffect } from 'react';
 
 const tabs = [
   { to: '/', label: 'Today', icon: Home, end: true },
+  { to: '/tracker', label: 'Tracker', icon: Milk },
   { to: '/stages', label: 'Stages', icon: Map },
-  { to: '/tracking', label: 'Tracking', icon: Activity },
+  { to: '/tracking', label: 'Track', icon: Activity },
   { to: '/journal', label: 'Journal', icon: BookHeart },
 ];
 
@@ -46,9 +47,9 @@ export function AppLayout() {
         <Outlet />
       </main>
       <nav className="dock-wrap no-print" aria-label="Primary">
-        <div className="glass-strong pointer-events-auto mx-auto flex max-w-[420px] items-center justify-between !rounded-[28px] p-1.5">
+        <div className="glass-strong pointer-events-auto mx-auto flex max-w-[460px] items-center justify-between !rounded-[28px] p-1.5">
           {tabs.map(({ to, label, icon: Icon, end }) => (
-            <NavLink key={to} to={to} end={end} className={({ isActive }) => cx('relative flex min-h-[54px] flex-1 flex-col items-center justify-center gap-0.5 rounded-[22px] text-[11px] font-semibold transition-colors', isActive ? 'text-night' : 'text-mist hover:text-ivory')}>
+            <NavLink key={to} to={to} end={end} className={({ isActive }) => cx('relative flex min-h-[54px] flex-1 flex-col items-center justify-center gap-0.5 rounded-[22px] text-[10px] font-semibold transition-colors', isActive ? 'text-night' : 'text-mist hover:text-ivory')}>
               {({ isActive }) => (
                 <>
                   {isActive && <motion.span layoutId="dock-pill" className="absolute inset-0 rounded-[22px] bg-lavender" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
