@@ -21,9 +21,9 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            if store.session == nil {
+            if !store.isSignedIn {
                 AuthView()
-            } else if store.familyId == nil && !store.busy {
+            } else if !store.familyReady && !store.busy && !store.isDemo {
                 FamilySetupView()
             } else {
                 MainTabView()

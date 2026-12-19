@@ -127,16 +127,39 @@ struct FamilyMembership: Codable {
     enum CodingKeys: String, CodingKey { case familyId = "family_id" }
 }
 
-struct BabyProfile: Codable, Identifiable {
+struct BabyProfile: Codable, Identifiable, Hashable {
     var id: UUID
     var familyId: UUID
     var nickname: String
     var dateOfBirth: String
+    var dueDate: String?
+    var useCorrectedAge: Bool
     enum CodingKeys: String, CodingKey {
         case id
         case familyId = "family_id"
         case nickname
         case dateOfBirth = "date_of_birth"
+        case dueDate = "due_date"
+        case useCorrectedAge = "use_corrected_age"
+    }
+
+    init(id: UUID, familyId: UUID, nickname: String, dateOfBirth: String, dueDate: String? = nil, useCorrectedAge: Bool = false) {
+        self.id = id
+        self.familyId = familyId
+        self.nickname = nickname
+        self.dateOfBirth = dateOfBirth
+        self.dueDate = dueDate
+        self.useCorrectedAge = useCorrectedAge
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        familyId = try c.decode(UUID.self, forKey: .familyId)
+        nickname = try c.decode(String.self, forKey: .nickname)
+        dateOfBirth = try c.decode(String.self, forKey: .dateOfBirth)
+        dueDate = try c.decodeIfPresent(String.self, forKey: .dueDate)
+        useCorrectedAge = try c.decodeIfPresent(Bool.self, forKey: .useCorrectedAge) ?? false
     }
 }
 

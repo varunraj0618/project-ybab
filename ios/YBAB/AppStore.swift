@@ -4,11 +4,21 @@ import SwiftUI
 @MainActor
 final class AppStore: ObservableObject {
     @Published var session: AuthSession?
+    @Published var isDemo = UserDefaults.standard.bool(forKey: "ybab.ios.demoMode")
     @Published var familyId: UUID?
+    @Published var family: FamilyRecord?
+    @Published var profile: ParentProfile?
+    @Published var members: [FamilyMember] = []
     @Published var baby: BabyProfile?
     @Published var feeds: [FeedLog] = []
     @Published var diapers: [DiaperLog] = []
     @Published var pumps: [PumpLog] = []
+    @Published var observations: [Observation] = []
+    @Published var activityCompletions: [ActivityCompletion] = []
+    @Published var lessonCompletions: [LessonCompletion] = []
+    @Published var journal: [JournalEntry] = []
+    @Published var events: [FamilyEvent] = []
+    @Published var invitations: [FamilyInvitation] = []
     @Published var activePumpStart: Date?
     @Published var error: String?
     @Published var busy = false
@@ -17,18 +27,28 @@ final class AppStore: ObservableObject {
     @Published var activeFeedType: FeedType?
 
     private let sessionKey = "ybab.ios.session"
+    let content = ContentLibrary.shared
 
     init() {
         if let data = UserDefaults.standard.data(forKey: sessionKey),
            let saved = try? JSONDecoder().decode(AuthSession.self, from: data) {
             session = saved
         }
+        if isDemo { apply(DemoStore.shared.snapshot) }
     }
 
     var lastFeed: FeedLog? { feeds.sorted { $0.startedAt > $1.startedAt }.first }
     var lastDiaper: DiaperLog? { diapers.sorted { $0.changedAt > $1.changedAt }.first }
     var lastPump: PumpLog? { pumps.sorted { $0.startedAt > $1.startedAt }.first }
     var babyName: String { baby?.nickname ?? "Baby" }
+    var isSignedIn: Bool { isDemo || session != nil }
+    var familyReady: Bool { familyId != nil && baby != nil }
+    var age: BabyAge {
+        guard let baby else { return AgeMath.calculateAge(dateOfBirth: AgeMath.isoDate(Date())) }
+        return AgeMath.calculateAge(dateOfBirth: baby.dateOfBirth, dueDate: baby.dueDate, useCorrected: baby.useCorrectedAge)
+    }
+    var actorName: String { profile?.displayName ?? "Parent" }
+    var actorId: UUID? { profile?.id ?? session?.userId }
 
     func setUnit(_ next: VolumeUnit) {
         unit = next
@@ -45,8 +65,23 @@ final class AppStore: ObservableObject {
         }
     }
 
+    func enterDemo() {
+        isDemo = true
+        UserDefaults.standard.set(true, forKey: "ybab.ios.demoMode")
+        persist(nil)
+        apply(DemoStore.shared.snapshot)
+        Task { await refreshLiveActivity() }
+    }
+
+    func exitDemo() {
+        isDemo = false
+        UserDefaults.standard.set(false, forKey: "ybab.ios.demoMode")
+        clearFamily()
+    }
+
     func signIn(email: String, password: String) async {
         await run {
+            self.exitDemo()
             let s = try await SupabaseAPI.shared.signIn(email: email, password: password)
             persist(s)
             try await loadFamily()
@@ -56,6 +91,7 @@ final class AppStore: ObservableObject {
     func signUp(email: String, password: String) async -> Bool {
         var needsConfirm = false
         await run {
+            self.exitDemo()
             if let s = try await SupabaseAPI.shared.signUp(email: email, password: password) {
                 persist(s)
                 try await loadFamily()
@@ -68,16 +104,18 @@ final class AppStore: ObservableObject {
 
     func signOut() {
         persist(nil)
-        familyId = nil
-        baby = nil
-        feeds = []
-        diapers = []
-        pumps = []
-        activePumpStart = nil
+        isDemo = false
+        UserDefaults.standard.set(false, forKey: "ybab.ios.demoMode")
+        clearFamily()
         Task { await LiveActivityManager.shared.endAll() }
     }
 
     func bootstrap() async {
+        if isDemo {
+            apply(DemoStore.shared.snapshot)
+            await refreshLiveActivity()
+            return
+        }
         guard var s = session else { return }
         do {
             s = try await SupabaseAPI.shared.refresh(s)
@@ -89,16 +127,22 @@ final class AppStore: ObservableObject {
     }
 
     func refresh() async {
+        if isDemo {
+            apply(DemoStore.shared.snapshot)
+            return
+        }
         await run { try await loadFamily() }
     }
 
-    func createFamily(displayName: String, role: String, familyName: String, babyNickname: String, dob: String) async {
+    func createFamily(displayName: String, role: String, familyName: String, babyNickname: String, dob: String, dueDate: String?, useCorrectedAge: Bool) async {
         await run {
             guard let token = session?.accessToken else { throw APIError.message("Sign in first") }
-            _ = try await SupabaseAPI.shared.rpc("create_family_with_baby", token: token, payload: [
+            var payload: [String: Any] = [
                 "p_display_name": displayName, "p_role": role, "p_family_name": familyName,
-                "p_baby_nickname": babyNickname, "p_date_of_birth": dob, "p_use_corrected_age": false,
-            ])
+                "p_baby_nickname": babyNickname, "p_date_of_birth": dob, "p_use_corrected_age": useCorrectedAge,
+            ]
+            if let dueDate { payload["p_due_date"] = dueDate }
+            _ = try await SupabaseAPI.shared.rpc("create_family_with_baby", token: token, payload: payload)
             try await loadFamily()
         }
     }
@@ -113,20 +157,74 @@ final class AppStore: ObservableObject {
         }
     }
 
-    func createInvite() async -> String? {
-        var link: String?
+    func createInvite(email: String? = nil) async -> String? {
+        if isDemo { return "DEMO-INVITE-TOKEN" }
+        var tokenOut: String?
         await run {
             guard let access = session?.accessToken, let familyId else { throw APIError.message("No family") }
-            let data = try await SupabaseAPI.shared.rpc("create_family_invitation", token: access, payload: [
-                "p_family_id": familyId.uuidString, "p_valid_hours": 72,
-            ])
+            var payload: [String: Any] = ["p_family_id": familyId.uuidString, "p_valid_hours": 72]
+            if let email, !email.isEmpty { payload["p_email"] = email }
+            let data = try await SupabaseAPI.shared.rpc("create_family_invitation", token: access, payload: payload)
             if let rows = try JSONSerialization.jsonObject(with: data) as? [[String: Any]], let token = rows.first?["token"] as? String {
-                link = "\(SupabaseConfig.siteURL)#/join?token=\(token)"
+                tokenOut = token
             } else if let row = try JSONSerialization.jsonObject(with: data) as? [String: Any], let token = row["token"] as? String {
-                link = "\(SupabaseConfig.siteURL)#/join?token=\(token)"
+                tokenOut = token
             }
+            try await loadFamily()
         }
-        return link
+        return tokenOut
+    }
+
+    func revokeInvite(_ id: UUID) async {
+        if isDemo { return }
+        await run {
+            guard let access = session?.accessToken else { throw APIError.message("Sign in first") }
+            _ = try await SupabaseAPI.shared.rpc("revoke_family_invitation", token: access, payload: ["p_invitation_id": id.uuidString])
+            try await loadFamily()
+        }
+    }
+
+    func updateBaby(nickname: String, dateOfBirth: String, dueDate: String?, useCorrectedAge: Bool) async {
+        if isDemo {
+            DemoStore.shared.apply { snap in
+                snap.baby.nickname = nickname
+                snap.baby.dateOfBirth = dateOfBirth
+                snap.baby.dueDate = dueDate
+                snap.baby.useCorrectedAge = useCorrectedAge
+                self.pushEvent(&snap, kind: "baby_updated", summary: "\(snap.profile.displayName) updated the baby profile")
+            }
+            apply(DemoStore.shared.snapshot)
+            return
+        }
+        await run {
+            guard let token = session?.accessToken, let baby else { throw APIError.message("Family not loaded") }
+            var patch: [String: Any] = [
+                "nickname": nickname, "date_of_birth": dateOfBirth, "use_corrected_age": useCorrectedAge,
+            ]
+            patch["due_date"] = dueDate as Any? ?? NSNull()
+            try await SupabaseAPI.shared.updateBaby(token: token, id: baby.id, patch: patch)
+            try await loadFamily()
+        }
+    }
+
+    func updateProfile(displayName: String, role: String) async {
+        if isDemo {
+            DemoStore.shared.apply { snap in
+                snap.profile.displayName = displayName
+                snap.profile.role = role
+                if let i = snap.members.firstIndex(where: { $0.userId == snap.profile.id }) {
+                    snap.members[i].displayName = displayName
+                    snap.members[i].role = role
+                }
+            }
+            apply(DemoStore.shared.snapshot)
+            return
+        }
+        await run {
+            guard let token = session?.accessToken, let userId = session?.userId else { throw APIError.message("Sign in first") }
+            try await SupabaseAPI.shared.updateProfile(token: token, userId: userId, displayName: displayName, role: role)
+            try await loadFamily()
+        }
     }
 
     func startNursing(_ type: FeedType) {
@@ -137,35 +235,44 @@ final class AppStore: ObservableObject {
 
     func saveActiveNursing() async {
         guard let start = activeFeedStart, let type = activeFeedType else { return }
-        let end = Date()
-        await saveFeed(type: type, startedAt: start, endedAt: end, quantityMl: nil, notes: "")
+        await saveFeed(type: type, startedAt: start, endedAt: Date(), quantityMl: nil, notes: "")
         activeFeedStart = nil
         activeFeedType = nil
     }
 
     func saveFeed(type: FeedType, startedAt: Date, endedAt: Date?, quantityMl: Double?, notes: String, id: UUID? = nil) async {
+        if isDemo {
+            DemoStore.shared.apply { snap in
+                let log = FeedLog(id: id ?? UUID(), familyId: snap.family.id, babyId: snap.baby.id, createdBy: snap.profile.id, startedAt: startedAt, endedAt: endedAt, durationSeconds: endedAt.map { Int($0.timeIntervalSince(startedAt)) }, feedType: type, quantityMl: quantityMl, notes: notes, createdAt: Date(), updatedAt: Date())
+                if let id, let i = snap.feeds.firstIndex(where: { $0.id == id }) { snap.feeds[i] = log }
+                else { snap.feeds.insert(log, at: 0) }
+                self.pushEvent(&snap, kind: "feed_logged", summary: "\(snap.profile.displayName) logged a feed")
+            }
+            apply(DemoStore.shared.snapshot)
+            await refreshLiveActivity()
+            return
+        }
         await run {
             guard let token = session?.accessToken, let familyId, let baby else { throw APIError.message("Family not loaded") }
-            var row: [String: Any] = [
-                "started_at": ISO8601.string(startedAt),
-                "feed_type": type.rawValue,
-                "notes": notes,
-            ]
+            var row: [String: Any] = ["started_at": ISO8601.string(startedAt), "feed_type": type.rawValue, "notes": notes]
             if let endedAt {
                 row["ended_at"] = ISO8601.string(endedAt)
                 row["duration_seconds"] = Int(endedAt.timeIntervalSince(startedAt))
             }
             if let quantityMl { row["quantity_ml"] = quantityMl }
-            if let id {
-                try await SupabaseAPI.shared.updateFeed(token: token, id: id, feed: row)
-            } else {
-                try await SupabaseAPI.shared.insertFeed(token: token, familyId: familyId, babyId: baby.id, feed: row)
-            }
+            if let id { try await SupabaseAPI.shared.updateFeed(token: token, id: id, feed: row) }
+            else { try await SupabaseAPI.shared.insertFeed(token: token, familyId: familyId, babyId: baby.id, feed: row) }
             try await loadFamily()
         }
     }
 
     func deleteFeed(_ id: UUID) async {
+        if isDemo {
+            DemoStore.shared.apply { $0.feeds.removeAll { $0.id == id } }
+            apply(DemoStore.shared.snapshot)
+            await refreshLiveActivity()
+            return
+        }
         await run {
             guard let token = session?.accessToken else { return }
             try await SupabaseAPI.shared.deleteFeed(token: token, id: id)
@@ -174,23 +281,31 @@ final class AppStore: ObservableObject {
     }
 
     func saveDiaper(type: DiaperType, changedAt: Date, notes: String, id: UUID? = nil) async {
+        if isDemo {
+            DemoStore.shared.apply { snap in
+                let log = DiaperLog(id: id ?? UUID(), familyId: snap.family.id, babyId: snap.baby.id, createdBy: snap.profile.id, changedAt: changedAt, diaperType: type, notes: notes)
+                if let id, let i = snap.diapers.firstIndex(where: { $0.id == id }) { snap.diapers[i] = log }
+                else { snap.diapers.insert(log, at: 0) }
+                self.pushEvent(&snap, kind: "diaper_logged", summary: "\(snap.profile.displayName) logged a diaper")
+            }
+            apply(DemoStore.shared.snapshot)
+            return
+        }
         await run {
             guard let token = session?.accessToken, let familyId, let baby else { throw APIError.message("Family not loaded") }
-            let row: [String: Any] = [
-                "changed_at": ISO8601.string(changedAt),
-                "diaper_type": type.rawValue,
-                "notes": notes,
-            ]
-            if let id {
-                try await SupabaseAPI.shared.updateDiaper(token: token, id: id, diaper: row)
-            } else {
-                try await SupabaseAPI.shared.insertDiaper(token: token, familyId: familyId, babyId: baby.id, diaper: row)
-            }
+            let row: [String: Any] = ["changed_at": ISO8601.string(changedAt), "diaper_type": type.rawValue, "notes": notes]
+            if let id { try await SupabaseAPI.shared.updateDiaper(token: token, id: id, diaper: row) }
+            else { try await SupabaseAPI.shared.insertDiaper(token: token, familyId: familyId, babyId: baby.id, diaper: row) }
             try await loadFamily()
         }
     }
 
     func deleteDiaper(_ id: UUID) async {
+        if isDemo {
+            DemoStore.shared.apply { $0.diapers.removeAll { $0.id == id } }
+            apply(DemoStore.shared.snapshot)
+            return
+        }
         await run {
             guard let token = session?.accessToken else { return }
             try await SupabaseAPI.shared.deleteDiaper(token: token, id: id)
@@ -198,44 +313,223 @@ final class AppStore: ObservableObject {
         }
     }
 
-    func startPump() {
-        activePumpStart = Date()
-    }
+    func startPump() { activePumpStart = Date() }
 
     func savePump(startedAt: Date, endedAt: Date?, leftMl: Double?, rightMl: Double?, totalMl: Double?, notes: String, id: UUID? = nil) async {
+        if isDemo {
+            DemoStore.shared.apply { snap in
+                let total = totalMl ?? ((leftMl ?? 0) + (rightMl ?? 0))
+                let log = PumpLog(id: id ?? UUID(), familyId: snap.family.id, babyId: snap.baby.id, createdBy: snap.profile.id, startedAt: startedAt, endedAt: endedAt, durationSeconds: endedAt.map { Int($0.timeIntervalSince(startedAt)) }, leftMl: leftMl, rightMl: rightMl, totalMl: total, notes: notes)
+                if let id, let i = snap.pumps.firstIndex(where: { $0.id == id }) { snap.pumps[i] = log }
+                else { snap.pumps.insert(log, at: 0) }
+                self.pushEvent(&snap, kind: "pump_logged", summary: "\(snap.profile.displayName) logged a pump session")
+            }
+            activePumpStart = nil
+            apply(DemoStore.shared.snapshot)
+            return
+        }
         await run {
             guard let token = session?.accessToken, let familyId, let baby else { throw APIError.message("Family not loaded") }
-            var row: [String: Any] = [
-                "started_at": ISO8601.string(startedAt),
-                "notes": notes,
-            ]
+            var row: [String: Any] = ["started_at": ISO8601.string(startedAt), "notes": notes]
             if let endedAt {
                 row["ended_at"] = ISO8601.string(endedAt)
                 row["duration_seconds"] = Int(endedAt.timeIntervalSince(startedAt))
             }
             if let leftMl { row["left_ml"] = leftMl }
             if let rightMl { row["right_ml"] = rightMl }
-            if let totalMl {
-                row["total_ml"] = totalMl
-            } else if leftMl != nil || rightMl != nil {
-                row["total_ml"] = (leftMl ?? 0) + (rightMl ?? 0)
-            }
-            if let id {
-                try await SupabaseAPI.shared.updatePump(token: token, id: id, pump: row)
-            } else {
-                try await SupabaseAPI.shared.insertPump(token: token, familyId: familyId, babyId: baby.id, pump: row)
-            }
+            if let totalMl { row["total_ml"] = totalMl }
+            else if leftMl != nil || rightMl != nil { row["total_ml"] = (leftMl ?? 0) + (rightMl ?? 0) }
+            if let id { try await SupabaseAPI.shared.updatePump(token: token, id: id, pump: row) }
+            else { try await SupabaseAPI.shared.insertPump(token: token, familyId: familyId, babyId: baby.id, pump: row) }
             activePumpStart = nil
             try await loadFamily()
         }
     }
 
     func deletePump(_ id: UUID) async {
+        if isDemo {
+            DemoStore.shared.apply { $0.pumps.removeAll { $0.id == id } }
+            apply(DemoStore.shared.snapshot)
+            return
+        }
         await run {
             guard let token = session?.accessToken else { return }
             try await SupabaseAPI.shared.deletePump(token: token, id: id)
             try await loadFamily()
         }
+    }
+
+    func setObservation(skillId: String, status: ObservationStatus, notes: String, observedOn: String?) async {
+        if isDemo {
+            DemoStore.shared.apply { snap in
+                let obs = Observation(id: snap.observations.first(where: { $0.skillId == skillId })?.id ?? UUID(), babyId: snap.baby.id, skillId: skillId, status: status, observedOn: observedOn, notes: notes, recordedBy: snap.profile.id, recordedByName: snap.profile.displayName, updatedAt: Date())
+                if let i = snap.observations.firstIndex(where: { $0.skillId == skillId }) { snap.observations[i] = obs }
+                else { snap.observations.append(obs) }
+                self.pushEvent(&snap, kind: "observation_recorded", summary: "\(snap.profile.displayName) recorded \(skillId)")
+            }
+            apply(DemoStore.shared.snapshot)
+            return
+        }
+        await run {
+            guard let token = session?.accessToken, let familyId, let baby else { throw APIError.message("Family not loaded") }
+            try await SupabaseAPI.shared.upsertObservation(token: token, familyId: familyId, babyId: baby.id, skillId: skillId, status: status.rawValue, notes: notes, observedOn: observedOn)
+            try await loadFamily()
+        }
+    }
+
+    func setActivityDone(activityId: String, date: String, done: Bool, feedback: String = "") async {
+        if isDemo {
+            DemoStore.shared.apply { snap in
+                snap.activityCompletions.removeAll { $0.activityId == activityId && $0.completedOn == date }
+                if done {
+                    snap.activityCompletions.insert(ActivityCompletion(id: UUID(), babyId: snap.baby.id, activityId: activityId, completedOn: date, feedback: feedback, completedBy: snap.profile.id, completedByName: snap.profile.displayName), at: 0)
+                    let title = ContentLibrary.shared.activity(activityId)?.title ?? activityId
+                    self.pushEvent(&snap, kind: "activity_completed", summary: "\(snap.profile.displayName) completed \(title)")
+                }
+            }
+            apply(DemoStore.shared.snapshot)
+            return
+        }
+        await run {
+            guard let token = session?.accessToken, let familyId, let baby else { throw APIError.message("Family not loaded") }
+            try await SupabaseAPI.shared.setActivityDone(token: token, familyId: familyId, babyId: baby.id, activityId: activityId, date: date, done: done, feedback: feedback)
+            try await loadFamily()
+        }
+    }
+
+    func setLessonDone(lessonId: String, done: Bool) async {
+        if isDemo {
+            DemoStore.shared.apply { snap in
+                snap.lessonCompletions.removeAll { $0.lessonId == lessonId }
+                if done {
+                    snap.lessonCompletions.append(LessonCompletion(id: UUID(), babyId: snap.baby.id, lessonId: lessonId, completedBy: snap.profile.id, completedByName: snap.profile.displayName, completedAt: Date()))
+                    let title = ContentLibrary.shared.lesson(lessonId)?.title ?? lessonId
+                    self.pushEvent(&snap, kind: "lesson_completed", summary: "\(snap.profile.displayName) completed the lesson “\(title)”")
+                }
+            }
+            apply(DemoStore.shared.snapshot)
+            return
+        }
+        await run {
+            guard let token = session?.accessToken, let familyId, let baby else { throw APIError.message("Family not loaded") }
+            try await SupabaseAPI.shared.setLessonDone(token: token, familyId: familyId, babyId: baby.id, lessonId: lessonId, done: done)
+            try await loadFamily()
+        }
+    }
+
+    func saveJournal(id: UUID?, category: JournalCategory, title: String, description: String, entryDate: String, photoJPEG: Data?) async {
+        let ageDays = baby.map { AgeMath.calculateAge(dateOfBirth: $0.dateOfBirth, today: AgeMath.parseDate(entryDate)).days } ?? 0
+        if isDemo {
+            DemoStore.shared.apply { snap in
+                let entry = JournalEntry(id: id ?? UUID(), babyId: snap.baby.id, category: category, title: title, description: description, entryDate: entryDate, babyAgeDays: ageDays, authorId: snap.profile.id, authorName: snap.profile.displayName, photoPath: photoJPEG == nil ? snap.journal.first(where: { $0.id == id })?.photoPath : "demo-photo", createdAt: Date(), updatedAt: Date())
+                if let id, let i = snap.journal.firstIndex(where: { $0.id == id }) { snap.journal[i] = entry }
+                else {
+                    snap.journal.insert(entry, at: 0)
+                    self.pushEvent(&snap, kind: "memory_added", summary: "\(snap.profile.displayName) added a memory: \(title)")
+                }
+            }
+            apply(DemoStore.shared.snapshot)
+            return
+        }
+        await run {
+            guard let token = session?.accessToken, let familyId, let baby else { throw APIError.message("Family not loaded") }
+            let entryId = try await SupabaseAPI.shared.saveJournal(token: token, familyId: familyId, babyId: baby.id, id: id, category: category.rawValue, title: title, description: description, entryDate: entryDate, ageDays: ageDays)
+            if let photoJPEG {
+                try await SupabaseAPI.shared.uploadJournalPhoto(token: token, familyId: familyId, entryId: entryId, jpeg: photoJPEG)
+            }
+            try await loadFamily()
+        }
+    }
+
+    func deleteJournal(_ id: UUID) async {
+        if isDemo {
+            DemoStore.shared.apply { $0.journal.removeAll { $0.id == id } }
+            apply(DemoStore.shared.snapshot)
+            return
+        }
+        await run {
+            guard let token = session?.accessToken else { return }
+            try await SupabaseAPI.shared.deleteJournal(token: token, id: id)
+            try await loadFamily()
+        }
+    }
+
+    func photoURL(path: String) async -> URL? {
+        guard !isDemo, let token = session?.accessToken else { return nil }
+        return try? await SupabaseAPI.shared.signedPhotoURL(token: token, path: path)
+    }
+
+    func submitFeedback(feature: String, rating: Int, feedback: String, bug: String) async {
+        if isDemo { return }
+        await run {
+            guard let token = session?.accessToken, let userId = session?.userId else { throw APIError.message("Sign in first") }
+            try await SupabaseAPI.shared.submitFeedback(token: token, userId: userId, feature: feature, rating: rating, feedback: feedback, bug: bug)
+        }
+    }
+
+    func deleteFamilyData() async {
+        if isDemo {
+            DemoStore.shared.reset()
+            apply(DemoStore.shared.snapshot)
+            return
+        }
+        await run {
+            guard let token = session?.accessToken else { throw APIError.message("Sign in first") }
+            _ = try await SupabaseAPI.shared.rpc("delete_my_family_data", token: token, payload: [:])
+            clearFamily()
+        }
+    }
+
+    func switchDemoParent(_ mom: Bool) {
+        guard isDemo else { return }
+        DemoStore.shared.apply { snap in
+            let id = mom ? DemoIDs.mom : DemoIDs.dad
+            if let m = snap.members.first(where: { $0.userId == id }) {
+                snap.profile = ParentProfile(id: m.userId, displayName: m.displayName, role: m.role)
+            }
+        }
+        apply(DemoStore.shared.snapshot)
+    }
+
+    private func apply(_ snap: FamilySnapshot) {
+        familyId = snap.family.id
+        family = snap.family
+        profile = snap.profile
+        members = snap.members
+        baby = snap.baby
+        feeds = snap.feeds
+        diapers = snap.diapers
+        pumps = snap.pumps
+        observations = snap.observations
+        activityCompletions = snap.activityCompletions
+        lessonCompletions = snap.lessonCompletions
+        journal = snap.journal
+        events = snap.events
+        invitations = snap.invitations
+    }
+
+    private func clearFamily() {
+        familyId = nil
+        family = nil
+        profile = nil
+        members = []
+        baby = nil
+        feeds = []
+        diapers = []
+        pumps = []
+        observations = []
+        activityCompletions = []
+        lessonCompletions = []
+        journal = []
+        events = []
+        invitations = []
+        activePumpStart = nil
+        activeFeedStart = nil
+        activeFeedType = nil
+    }
+
+    private func pushEvent(_ snap: inout FamilySnapshot, kind: String, summary: String) {
+        snap.events.insert(FamilyEvent(id: UUID(), familyId: snap.family.id, actorId: snap.profile.id, actorName: snap.profile.displayName, kind: kind, summary: summary, createdAt: Date()), at: 0)
     }
 
     private func loadFamily() async throws {
@@ -253,16 +547,49 @@ final class AppStore: ObservableObject {
     private func loadFamilyOnce(token: String, userId: UUID) async throws {
         familyId = try await SupabaseAPI.shared.membership(token: token, userId: userId)
         guard let familyId else {
-            baby = nil
-            feeds = []
-            diapers = []
-            pumps = []
+            clearFamily()
             return
         }
-        baby = try await SupabaseAPI.shared.baby(token: token, familyId: familyId)
-        feeds = try await SupabaseAPI.shared.feeds(token: token, familyId: familyId)
-        diapers = try await SupabaseAPI.shared.diapers(token: token, familyId: familyId)
-        pumps = try await SupabaseAPI.shared.pumps(token: token, familyId: familyId)
+        async let familyTask = SupabaseAPI.shared.family(token: token, familyId: familyId)
+        async let membersTask = SupabaseAPI.shared.members(token: token, familyId: familyId)
+        async let babyTask = SupabaseAPI.shared.baby(token: token, familyId: familyId)
+        async let feedsTask = SupabaseAPI.shared.feeds(token: token, familyId: familyId)
+        async let diapersTask = SupabaseAPI.shared.diapers(token: token, familyId: familyId)
+        async let pumpsTask = SupabaseAPI.shared.pumps(token: token, familyId: familyId)
+        async let obsTask = SupabaseAPI.shared.observations(token: token, familyId: familyId)
+        async let actsTask = SupabaseAPI.shared.activityCompletions(token: token, familyId: familyId)
+        async let lessonsTask = SupabaseAPI.shared.lessonCompletions(token: token, familyId: familyId)
+        async let journalTask = SupabaseAPI.shared.journal(token: token, familyId: familyId)
+        async let eventsTask = SupabaseAPI.shared.events(token: token, familyId: familyId)
+        async let invitesTask = SupabaseAPI.shared.invitations(token: token, familyId: familyId)
+
+        family = try await familyTask
+        members = try await membersTask
+        baby = try await babyTask
+        feeds = try await feedsTask
+        diapers = try await diapersTask
+        pumps = try await pumpsTask
+        var obs = try await obsTask
+        var acts = try await actsTask
+        var lessons = try await lessonsTask
+        var notes = try await journalTask
+        var feedEvents = try await eventsTask
+        invitations = try await invitesTask
+
+        let names = Dictionary(uniqueKeysWithValues: members.map { ($0.userId, $0.displayName) })
+        for i in obs.indices { obs[i].recordedByName = names[obs[i].recordedBy ?? UUID()] ?? "A parent" }
+        for i in acts.indices { acts[i].completedByName = names[acts[i].completedBy ?? UUID()] ?? "A parent" }
+        for i in lessons.indices { lessons[i].completedByName = names[lessons[i].completedBy ?? UUID()] ?? "A parent" }
+        for i in notes.indices { notes[i].authorName = names[notes[i].authorId ?? UUID()] ?? "A parent" }
+        for i in feedEvents.indices { feedEvents[i].actorName = names[feedEvents[i].actorId ?? UUID()] ?? "A parent" }
+        observations = obs
+        activityCompletions = acts
+        lessonCompletions = lessons
+        journal = notes
+        events = feedEvents
+        if let me = members.first(where: { $0.userId == userId }) {
+            profile = ParentProfile(id: me.userId, displayName: me.displayName, role: me.role)
+        }
     }
 
     func refreshLiveActivity() async {

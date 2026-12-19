@@ -2,7 +2,6 @@ import Foundation
 
 enum SupabaseConfig {
     static let defaultsURL = "https://ubyikxxofaydkstwmcrf.supabase.co"
-    static let siteURL = "https://varunraj0618.github.io/project-ybab/"
 
     static var url: String {
         if let stored = UserDefaults.standard.string(forKey: "ybab.supabaseURL"), !stored.isEmpty { return stored }
