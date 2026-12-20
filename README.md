@@ -4,8 +4,8 @@
 
 **Little Bean** is the user-facing name of Project YBAB, a private family companion for two parents. This repository is the **native SwiftUI iOS app** plus the Supabase schema that stores family data. There is no web frontend.
 
-- **Tracker** — nursing L/R, breast-milk and formula bottles, pump sessions, diapers, solids and first foods, sleep timer with a free age-based wake-window predictor, Lock Screen and Dynamic Island Live Activities with preset bottle buttons, plus Siri and Shortcuts. Bottle and pump volume use a unit-aware slider with quick-tap presets.
-- **Reports** — Day | Week | List | Summary with a 7-day calendar strip and hourly timeline, including sleep and solids cards
+- **Tracker** — nursing L/R, breast-milk and formula bottles, pump sessions, diapers, solids and first foods, sleep timer with a free age-based wake-window predictor, WHO growth logging, tummy time and activity timers, health / meds / vaccines / teething, Lock Screen and Dynamic Island Live Activities with preset bottle buttons, plus Siri and Shortcuts. Bottle and pump volume use a unit-aware slider with quick-tap presets.
+- **Reports** — Day | Week | List | Summary with a 7-day calendar strip and hourly timeline, including sleep, solids, tummy time, and WHO growth charts
 - **Develop** — 52-week curriculum (weeks 1–20 published), activities, parenting lessons, skills observations, play studio, health guides
 - **Journal** — Magic Memories with create, edit, delete, and optional private photos
 - **Family** — email + password login, baby profile, partner invite/join, isolated families for friends, activity feed
@@ -40,6 +40,7 @@ Apply the SQL migrations in `supabase/migrations/` **in order**:
 9. `20261219000900_feed_diaper_tracker.sql`
 10. `20261219001000_pump_logs.sql`
 11. `20261220001100_solids_and_sleep.sql`
+12. `20261220001200_growth_health_activities.sql`
 
 The iOS client uses the public project URL and **anon / publishable** key only. Never ship the service-role key.
 

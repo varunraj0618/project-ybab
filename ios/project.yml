@@ -70,6 +70,11 @@ targets:
       - path: Shared/FirstFoodsCatalog.swift
       - path: YBAB/SolidsCore.swift
       - path: YBAB/SleepCore.swift
+      - path: YBAB/WHOGrowthData.swift
+      - path: YBAB/GrowthMath.swift
+      - path: YBAB/ActivityMath.swift
+      - path: YBAB/HealthMath.swift
+      - path: YBAB/ReminderMath.swift
       - path: YBAB/Resources/content.json
     settings:
       base:

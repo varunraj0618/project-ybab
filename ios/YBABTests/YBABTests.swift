@@ -344,4 +344,172 @@ final class YBABTests: XCTestCase {
         XCTAssertTrue(SleepMath.detail(for: night).contains("Night sleep"))
         XCTAssertEqual(SleepMath.activeSleep([nap, active])?.id, active.id)
     }
+
+    func testGrowthUnitConversions() {
+        XCTAssertEqual(GrowthMath.kilograms(lb: 8, oz: 0), 8 * GrowthMath.kgPerLb, accuracy: 0.0001)
+        let pair = GrowthMath.poundsOunces(fromKg: GrowthMath.kilograms(lb: 7, oz: 8))
+        XCTAssertEqual(pair.lb, 7)
+        XCTAssertEqual(pair.oz, 8, accuracy: 0.05)
+        XCTAssertEqual(GrowthMath.centimeters(fromInches: 20), 50.8, accuracy: 0.0001)
+        XCTAssertEqual(GrowthMath.inches(fromCm: 50.8), 20, accuracy: 0.0001)
+        XCTAssertEqual(GrowthMath.cm(from: 20, unit: .inches), 50.8, accuracy: 0.0001)
+        XCTAssertEqual(GrowthMath.kg(from: 4.2, unit: .kg), 4.2, accuracy: 0.0001)
+        XCTAssertTrue(GrowthMath.displayWeight(3.35, unit: .kg).contains("kg"))
+        XCTAssertTrue(GrowthMath.displayWeight(3.35, unit: .lbOz).contains("lb"))
+        XCTAssertTrue(GrowthMath.displayLength(50.8, unit: .inches).contains("in"))
+        XCTAssertEqual(GrowthMath.celsius(fromFahrenheit: 98.6), 37.0, accuracy: 0.05)
+        XCTAssertEqual(GrowthMath.fahrenheit(fromCelsius: 38.0), 100.4, accuracy: 0.05)
+        XCTAssertEqual(GrowthMath.celsius(from: 100.4, unit: .fahrenheit), 38.0, accuracy: 0.05)
+        XCTAssertTrue(GrowthMath.isFever(38.0))
+        XCTAssertTrue(GrowthMath.isFever(GrowthMath.celsius(fromFahrenheit: 100.4)))
+        XCTAssertFalse(GrowthMath.isFever(37.0))
+        XCTAssertTrue(GrowthMath.displayTemperature(38.0, unit: .fahrenheit).contains("100.4"))
+    }
+
+    func testWHOPercentileInterpolation() {
+        XCTAssertEqual(WHOGrowthData.weightBoys.count, 25)
+        XCTAssertEqual(WHOGrowthData.row(metric: .weight, sex: .boy, month: 0)[2], 3.3, accuracy: 0.001)
+        XCTAssertEqual(WHOGrowthData.row(metric: .length, sex: .girl, month: 0)[2], 49.1, accuracy: 0.001)
+        XCTAssertEqual(WHOGrowthData.row(metric: .head, sex: .boy, month: 12)[2], 46.1, accuracy: 0.001)
+
+        let boyMedian = GrowthMath.percentile(value: 3.3, metric: .weight, sex: .boy, ageMonths: 0)
+        XCTAssertEqual(boyMedian.percentile, 50, accuracy: 0.6)
+        XCTAssertEqual(boyMedian.displayPercentile, "50th")
+
+        let girlLength = GrowthMath.percentile(value: 49.1, metric: .length, sex: .girl, ageMonths: 0)
+        XCTAssertEqual(girlLength.percentile, 50, accuracy: 0.6)
+
+        let midMonth = GrowthMath.interpolatedRow(metric: .weight, sex: .boy, ageMonths: 0.5)
+        XCTAssertGreaterThan(midMonth[2], 3.3)
+        XCTAssertLessThan(midMonth[2], 4.5)
+
+        let low = GrowthMath.percentile(value: 2.5, metric: .weight, sex: .boy, ageMonths: 0)
+        XCTAssertEqual(low.percentile, 3, accuracy: 0.6)
+        XCTAssertEqual(low.bandLabel, "3rd–15th")
+
+        let high = GrowthMath.percentile(value: 4.3, metric: .weight, sex: .boy, ageMonths: 0)
+        XCTAssertEqual(high.percentile, 97, accuracy: 0.6)
+
+        let neutral = WHOGrowthData.row(metric: .weight, sex: .neutral, month: 0)
+        XCTAssertEqual(neutral[2], (3.3 + 3.2) / 2.0, accuracy: 0.001)
+
+        let curve = GrowthMath.curve(metric: .head, sex: .girl)
+        XCTAssertEqual(curve.count, 25)
+        XCTAssertEqual(curve.first?.p50 ?? 0, 33.9, accuracy: 0.001)
+
+        let age = GrowthMath.ageMonths(dateOfBirth: "2026-11-26", on: AgeMath.parseDate("2026-12-20"))
+        XCTAssertEqual(age, 24 / 30.4375, accuracy: 0.01)
+        XCTAssertEqual(GrowthMath.ordinalSuffix(1), "st")
+        XCTAssertEqual(GrowthMath.ordinalSuffix(2), "nd")
+        XCTAssertEqual(GrowthMath.ordinalSuffix(3), "rd")
+        XCTAssertEqual(GrowthMath.ordinalSuffix(11), "th")
+    }
+
+    func testActivityDurationAggregation() {
+        let family = UUID()
+        let baby = UUID()
+        let start = Date(timeIntervalSince1970: 1_700_300_000)
+        func log(_ type: BabyActivityType, minutes: Int?, ended: Bool, offset: TimeInterval) -> ActivityLog {
+            ActivityLog(
+                id: UUID(), familyId: family, babyId: baby, loggedBy: nil, activityType: type,
+                startedAt: start.addingTimeInterval(offset),
+                endedAt: ended ? start.addingTimeInterval(offset + TimeInterval((minutes ?? 0) * 60)) : nil,
+                durationMinutes: minutes, notes: "", createdAt: start
+            )
+        }
+        let tummy = log(.tummyTime, minutes: 5, ended: true, offset: 0)
+        let bath = log(.bath, minutes: nil, ended: true, offset: 3600)
+        let walk = log(.outdoorWalk, minutes: 18, ended: true, offset: 7200)
+        let active = log(.skinToSkin, minutes: nil, ended: false, offset: 10_800)
+        XCTAssertEqual(ActivityMath.durationMinutes(startedAt: bath.startedAt, endedAt: bath.endedAt, stored: bath.durationMinutes), 0)
+        let bathTen = ActivityLog(
+            id: UUID(), familyId: family, babyId: baby, loggedBy: nil, activityType: .bath,
+            startedAt: start, endedAt: start.addingTimeInterval(10 * 60), durationMinutes: nil, notes: "", createdAt: start
+        )
+        XCTAssertEqual(bathTen.resolvedDurationMinutes, 10)
+        let summary = ActivityMath.summary(logs: [tummy, bathTen, walk, active], now: start.addingTimeInterval(10_800 + 6 * 60))
+        XCTAssertEqual(summary.tummyMinutes, 5)
+        XCTAssertEqual(summary.tummyCount, 1)
+        XCTAssertEqual(summary.totalMinutes, 5 + 10 + 18 + 6)
+        XCTAssertEqual(summary.sessionCount, 4)
+        XCTAssertEqual(summary.byType[.outdoorWalk], 18)
+        XCTAssertEqual(ActivityMath.active([tummy, active])?.id, active.id)
+        XCTAssertTrue(ActivityMath.detail(for: tummy).contains("Tummy Time"))
+        XCTAssertEqual(ActivityMath.formatMinutes(20), "20m")
+        XCTAssertEqual(BabyActivityType.allCases.count, 6)
+    }
+
+    func testLocalReminderSchedulingLogic() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let lastFeed = now.addingTimeInterval(-90 * 60)
+        XCTAssertEqual(
+            ReminderMath.nextFeedFireDate(lastFeedAt: lastFeed, intervalHours: 3, now: now),
+            lastFeed.addingTimeInterval(3 * 3600)
+        )
+        XCTAssertNil(ReminderMath.nextFeedFireDate(lastFeedAt: now.addingTimeInterval(-4 * 3600), intervalHours: 3, now: now))
+        XCTAssertNil(ReminderMath.nextFeedFireDate(lastFeedAt: nil, intervalHours: 3, now: now))
+
+        let window = now.addingTimeInterval(40 * 60)
+        XCTAssertEqual(
+            ReminderMath.napWindowFireDate(windowStart: window, leadMinutes: 10, isSleeping: false, now: now),
+            window.addingTimeInterval(-10 * 60)
+        )
+        XCTAssertNil(ReminderMath.napWindowFireDate(windowStart: window, leadMinutes: 10, isSleeping: true, now: now))
+        XCTAssertNil(ReminderMath.napWindowFireDate(windowStart: now.addingTimeInterval(-5 * 60), leadMinutes: 10, isSleeping: false, now: now))
+
+        let comps = ReminderMath.vitaminDComponents(hour: 9, minute: 30)
+        XCTAssertEqual(comps.hour, 9)
+        XCTAssertEqual(comps.minute, 30)
+
+        var settings = ReminderSettings.default
+        settings.vitaminDEnabled = true
+        settings.nextFeedEnabled = true
+        settings.napWindowEnabled = true
+        settings.nextFeedHours = 3
+        settings.napLeadMinutes = 10
+        let planned = ReminderMath.plannedReminders(
+            settings: settings,
+            lastFeedAt: lastFeed,
+            napWindowStart: window,
+            isSleeping: false,
+            now: now
+        )
+        XCTAssertEqual(planned.map(\.identifier), [
+            ReminderIdentifier.vitaminD,
+            ReminderIdentifier.nextFeed,
+            ReminderIdentifier.napWindow,
+        ])
+        XCTAssertTrue(planned[0].repeatsDaily)
+        XCTAssertEqual(planned[1].fireDate, lastFeed.addingTimeInterval(3 * 3600))
+
+        let suite = "ybab.tests.reminders.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        settings.vitaminDHour = 30
+        settings.save(defaults: defaults)
+        XCTAssertEqual(ReminderSettings.load(defaults: defaults).vitaminDHour, 23)
+        defaults.removePersistentDomain(forName: suite)
+    }
+
+    func testHealthCatalogsAndTeethingAggregation() {
+        XCTAssertEqual(HealthMath.primaryTeeth.count, 20)
+        XCTAssertEqual(Set(HealthMath.primaryTeeth.map(\.code)).count, 20)
+        XCTAssertEqual(HealthMath.cdcSchedule.filter { $0.milestone == "2 months" }.count, 6)
+        XCTAssertTrue(HealthMath.cdcSchedule.contains { $0.name == "DTaP (2-Month)" })
+        XCTAssertEqual(HealthMath.tooth(code: "LL-CI")?.name, "Lower left central incisor")
+
+        let family = UUID()
+        let baby = UUID()
+        let t0 = Date(timeIntervalSince1970: 1_700_400_000)
+        let logs = [
+            HealthLog(id: UUID(), familyId: family, babyId: baby, loggedBy: nil, loggedAt: t0, entryType: .teething, name: "Lower left central incisor", dosage: nil, temperatureC: nil, toothCode: "LL-CI", notes: "", createdAt: t0),
+            HealthLog(id: UUID(), familyId: family, babyId: baby, loggedBy: nil, loggedAt: t0.addingTimeInterval(60), entryType: .vaccine, name: "HepB (Birth)", dosage: nil, temperatureC: nil, toothCode: nil, notes: "", createdAt: t0),
+            HealthLog(id: UUID(), familyId: family, babyId: baby, loggedBy: nil, loggedAt: t0.addingTimeInterval(120), entryType: .vitamin, name: HealthMath.vitaminDName, dosage: HealthMath.vitaminDDosage, temperatureC: nil, toothCode: nil, notes: "", createdAt: t0),
+            HealthLog(id: UUID(), familyId: family, babyId: baby, loggedBy: nil, loggedAt: t0.addingTimeInterval(180), entryType: .temperature, name: "Temperature", dosage: nil, temperatureC: 38.2, toothCode: nil, notes: "", createdAt: t0),
+        ]
+        XCTAssertEqual(HealthMath.eruptedTeeth(from: logs)["LL-CI"], t0)
+        XCTAssertEqual(HealthMath.completedVaccines(from: logs)["HepB (Birth)"], t0.addingTimeInterval(60))
+        XCTAssertEqual(HealthMath.lastVitaminD(from: logs)?.dosage, "400 IU")
+        XCTAssertTrue(HealthMath.detail(for: logs[3], unit: .fahrenheit).contains("Fever"))
+    }
 }

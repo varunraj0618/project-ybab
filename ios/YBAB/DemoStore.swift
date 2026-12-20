@@ -9,7 +9,7 @@ enum DemoIDs {
 
 final class DemoStore {
     static let shared = DemoStore()
-    private let key = "ybab.ios.demo.v2"
+    private let key = "ybab.ios.demo.v3"
     private(set) var snapshot: FamilySnapshot
 
     private init() {
@@ -85,7 +85,33 @@ final class DemoStore {
             return SolidLog(
                 id: UUID(), familyId: DemoIDs.family, babyId: DemoIDs.baby, loggedBy: who, loggedAt: at,
                 foodName: name, foodCategory: category, preparation: prep, portion: portion, preference: preference,
-                allergens: allergens, reaction: reaction, reactionNotes: "", notes: "Demo sample", createdAt: at
+                allergens: allergens, reaction: reaction, reactionNotes: "",             notes: "Demo sample", createdAt: at
+            )
+        }
+        func growth(_ daysAgo: Int, _ h: Int, kg: Double, length: Double, head: Double) -> GrowthLog {
+            let at = ts(daysAgo, h, 0)
+            return GrowthLog(
+                id: UUID(), familyId: DemoIDs.family, babyId: DemoIDs.baby, loggedBy: DemoIDs.mom,
+                measuredAt: at, weightKg: kg, lengthCm: length, headCm: head, notes: "Demo checkup", createdAt: at
+            )
+        }
+        func activity(_ daysAgo: Int, _ h: Int, _ m: Int, _ type: BabyActivityType, mins: Int, who: UUID = DemoIDs.dad) -> ActivityLog {
+            let start = ts(daysAgo, h, m)
+            return ActivityLog(
+                id: UUID(), familyId: DemoIDs.family, babyId: DemoIDs.baby, loggedBy: who,
+                activityType: type, startedAt: start, endedAt: start.addingTimeInterval(TimeInterval(mins * 60)),
+                durationMinutes: mins, notes: "", createdAt: start
+            )
+        }
+        func health(
+            _ daysAgo: Int, _ h: Int, _ m: Int, type: HealthEntryType, name: String,
+            dosage: String? = nil, temp: Double? = nil, tooth: String? = nil, who: UUID = DemoIDs.mom
+        ) -> HealthLog {
+            let at = ts(daysAgo, h, m)
+            return HealthLog(
+                id: UUID(), familyId: DemoIDs.family, babyId: DemoIDs.baby, loggedBy: who, loggedAt: at,
+                entryType: type, name: name, dosage: dosage, temperatureC: temp, toothCode: tooth,
+                notes: "Demo sample", createdAt: at
             )
         }
 
@@ -162,6 +188,31 @@ final class DemoStore {
                 sleep(1, 20, 30, mins: 180, type: .night, location: .bassinet, quality: .restless),
                 sleep(2, 9, 0, mins: 60, type: .nap, location: .contact, quality: .peaceful, who: DemoIDs.dad),
                 sleep(2, 19, 45, mins: 210, type: .night, location: .bassinet, quality: .peaceful),
+            ],
+            growth: [
+                growth(24, 10, kg: 3.35, length: 50.2, head: 34.6),
+                growth(14, 9, kg: 3.72, length: 51.8, head: 35.4),
+                growth(7, 11, kg: 4.05, length: 53.1, head: 36.1),
+                growth(0, 8, kg: 4.28, length: 54.0, head: 36.6),
+            ],
+            activities: [
+                activity(0, 8, 10, .tummyTime, mins: 4),
+                activity(0, 11, 20, .skinToSkin, mins: 12, who: DemoIDs.mom),
+                activity(0, 15, 0, .storyTime, mins: 8),
+                activity(1, 9, 30, .tummyTime, mins: 5, who: DemoIDs.mom),
+                activity(1, 16, 10, .outdoorWalk, mins: 18),
+                activity(1, 19, 0, .bath, mins: 10, who: DemoIDs.mom),
+                activity(2, 10, 0, .tummyTime, mins: 6),
+                activity(2, 14, 30, .play, mins: 9, who: DemoIDs.mom),
+            ],
+            health: [
+                health(24, 12, 0, type: .vaccine, name: "HepB (Birth)"),
+                health(0, 8, 30, type: .vitamin, name: HealthMath.vitaminDName, dosage: HealthMath.vitaminDDosage),
+                health(1, 8, 20, type: .vitamin, name: HealthMath.vitaminDName, dosage: HealthMath.vitaminDDosage, who: DemoIDs.dad),
+                health(2, 8, 15, type: .vitamin, name: HealthMath.vitaminDName, dosage: HealthMath.vitaminDDosage),
+                health(1, 21, 0, type: .temperature, name: "Temperature", temp: 36.8),
+                health(0, 18, 40, type: .temperature, name: "Temperature", temp: 37.1, who: DemoIDs.dad),
+                health(0, 19, 10, type: .teething, name: "Teething check", tooth: nil),
             ],
             events: [
                 FamilyEvent(id: UUID(), familyId: DemoIDs.family, actorId: DemoIDs.dad, actorName: "Alex", kind: "activity_completed", summary: "Alex completed Chest-to-chest tummy time", createdAt: ts(0, 8, 0)),

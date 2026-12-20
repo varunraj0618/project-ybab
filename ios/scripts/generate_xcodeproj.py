@@ -70,6 +70,11 @@ test_support = [
     ROOT / "Shared" / "FirstFoodsCatalog.swift",
     ROOT / "YBAB" / "SolidsCore.swift",
     ROOT / "YBAB" / "SleepCore.swift",
+    ROOT / "YBAB" / "WHOGrowthData.swift",
+    ROOT / "YBAB" / "GrowthMath.swift",
+    ROOT / "YBAB" / "ActivityMath.swift",
+    ROOT / "YBAB" / "HealthMath.swift",
+    ROOT / "YBAB" / "ReminderMath.swift",
 ]
 
 file_ids = {}

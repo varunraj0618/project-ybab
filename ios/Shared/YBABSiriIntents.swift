@@ -255,6 +255,64 @@ struct LogSolidFoodIntent: AppIntent {
     }
 }
 
+enum ActivityKindAppEnum: String, AppEnum {
+    case tummyTime = "tummy_time"
+    case bath
+    case storyTime = "story_time"
+    case outdoorWalk = "outdoor_walk"
+    case skinToSkin = "skin_to_skin"
+    case play
+
+    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Activity")
+    static var caseDisplayRepresentations: [ActivityKindAppEnum: DisplayRepresentation] = [
+        .tummyTime: DisplayRepresentation(title: "Tummy Time", synonyms: ["tummy time", "tummy"]),
+        .bath: DisplayRepresentation(title: "Bath", synonyms: ["bath"]),
+        .storyTime: DisplayRepresentation(title: "Story Time", synonyms: ["story", "story time"]),
+        .outdoorWalk: DisplayRepresentation(title: "Outdoor Walk", synonyms: ["walk", "outdoor walk"]),
+        .skinToSkin: DisplayRepresentation(title: "Skin-to-Skin", synonyms: ["skin to skin", "skin-to-skin"]),
+        .play: DisplayRepresentation(title: "Play", synonyms: ["play"]),
+    ]
+}
+
+struct StartTummyTimeIntent: AppIntent {
+    static var title: LocalizedStringResource = "Start tummy time"
+    static var description = IntentDescription("Starts a tummy time timer in Little Bean.")
+    static var openAppWhenRun = false
+
+    init() {}
+
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let result = await IntentLogService.startTummyTime()
+        return .result(dialog: IntentDialog(stringLiteral: result.dialog))
+    }
+}
+
+struct LogActivityIntent: AppIntent {
+    static var title: LocalizedStringResource = "Log an activity"
+    static var description = IntentDescription("Logs tummy time, bath, story time, a walk, skin-to-skin, or play in Little Bean.")
+    static var openAppWhenRun = false
+
+    @Parameter(title: "Activity")
+    var activityType: ActivityKindAppEnum?
+
+    @Parameter(title: "Duration (minutes)")
+    var durationMinutes: Int?
+
+    @Parameter(title: "Notes")
+    var notes: String?
+
+    init() {}
+
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let result = await IntentLogService.logActivity(
+            typeRaw: activityType?.rawValue ?? "play",
+            durationMinutes: durationMinutes,
+            notes: notes ?? ""
+        )
+        return .result(dialog: IntentDialog(stringLiteral: result.dialog))
+    }
+}
+
 struct LogPumpIntent: AppIntent {
     static var title: LocalizedStringResource = "Log a pump session"
     static var openAppWhenRun = false

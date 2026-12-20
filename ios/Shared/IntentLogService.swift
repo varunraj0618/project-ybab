@@ -241,6 +241,65 @@ enum IntentLogService {
         )
     }
 
+    static func startTummyTime() async -> IntentLogResult {
+        await startActivity(typeRaw: "tummy_time")
+    }
+
+    static func startActivity(typeRaw: String) async -> IntentLogResult {
+        let baby = TrackerRuntimeStore.babyName()
+        if TrackerRuntimeStore.activeActivity() != nil {
+            return IntentLogResult(outcome: .queued, dialog: "An activity timer is already running in Little Bean.", babyName: baby)
+        }
+        let type = typeRaw.isEmpty ? "tummy_time" : typeRaw
+        let start = Date()
+        let activityId = UUID()
+        TrackerRuntimeStore.persistActiveActivity(start: start, type: type, id: activityId)
+        let pending = PendingTrackerLog.activity(startedAt: start, endedAt: nil, activityType: type, notes: "", activityLogId: activityId)
+        let outcome = await persist(pending)
+        NotificationCenter.default.post(name: .ybabLogsDidChange, object: nil)
+        let label = type.replacingOccurrences(of: "_", with: " ")
+        return IntentLogResult(outcome: outcome, dialog: "Started \(label) for \(baby) in Little Bean.", babyName: baby)
+    }
+
+    static func logActivity(typeRaw: String, durationMinutes: Int?, notes: String = "") async -> IntentLogResult {
+        let baby = TrackerRuntimeStore.babyName()
+        if let active = TrackerRuntimeStore.activeActivity(), durationMinutes == nil {
+            let ended = Date()
+            let pending = PendingTrackerLog.activity(
+                startedAt: active.start,
+                endedAt: ended,
+                activityType: active.type,
+                notes: notes,
+                activityLogId: active.id
+            )
+            let outcome = await persist(pending)
+            TrackerRuntimeStore.persistActiveActivity(start: nil, type: nil, id: nil)
+            NotificationCenter.default.post(name: .ybabLogsDidChange, object: nil)
+            let minutes = max(0, Int(ended.timeIntervalSince(active.start) / 60.0))
+            let suffix = outcome == .uploaded ? "" : " Saved on this iPhone."
+            let label = active.type.replacingOccurrences(of: "_", with: " ")
+            return IntentLogResult(
+                outcome: outcome,
+                dialog: "Saved \(label) for \(baby) after \(TrackerMath.formatDuration(minutes * 60)).\(suffix)",
+                babyName: baby
+            )
+        }
+        let type = typeRaw.isEmpty ? "play" : typeRaw
+        let ended = Date()
+        let minutes = max(1, durationMinutes ?? 10)
+        let started = ended.addingTimeInterval(TimeInterval(-minutes * 60))
+        let pending = PendingTrackerLog.activity(startedAt: started, endedAt: ended, activityType: type, notes: notes)
+        let outcome = await persist(pending)
+        NotificationCenter.default.post(name: .ybabLogsDidChange, object: nil)
+        let suffix = outcome == .uploaded ? "" : " Saved on this iPhone."
+        let label = type.replacingOccurrences(of: "_", with: " ")
+        return IntentLogResult(
+            outcome: outcome,
+            dialog: "Logged \(label) for \(baby) · \(minutes) min.\(suffix)",
+            babyName: baby
+        )
+    }
+
     static func persist(_ log: PendingTrackerLog) async -> IntentLogOutcome {
         if TrackerRuntimeStore.isDemo {
             PendingLogQueue.enqueue(log)
@@ -331,6 +390,27 @@ enum IntentLogService {
                 if let location = log.location { row["location"] = location }
                 if let quality = log.quality { row["quality"] = quality }
                 try await insert(table: "sleep_logs", token: token, familyId: familyId, babyId: babyId, row: row)
+            }
+        case .activity:
+            if let endedAt = log.endedAt, let activityId = log.activityLogId {
+                let row: [String: Any] = [
+                    "ended_at": ISO8601.string(endedAt),
+                    "duration_minutes": log.durationMinutes ?? Int(endedAt.timeIntervalSince(log.startedAt ?? endedAt) / 60.0),
+                    "notes": log.notes,
+                ]
+                try await patch(table: "activity_logs", token: token, id: activityId, row: row)
+            } else {
+                var row: [String: Any] = [
+                    "id": (log.activityLogId ?? log.id).uuidString,
+                    "started_at": ISO8601.string(log.startedAt ?? Date()),
+                    "activity_type": log.activityType ?? "play",
+                    "notes": log.notes,
+                ]
+                if let endedAt = log.endedAt {
+                    row["ended_at"] = ISO8601.string(endedAt)
+                    row["duration_minutes"] = log.durationMinutes ?? Int(endedAt.timeIntervalSince(log.startedAt ?? endedAt) / 60.0)
+                }
+                try await insert(table: "activity_logs", token: token, familyId: familyId, babyId: babyId, row: row)
             }
         }
     }

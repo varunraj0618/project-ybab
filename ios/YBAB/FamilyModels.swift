@@ -313,12 +313,15 @@ struct FamilySnapshot: Codable {
     var pumps: [PumpLog]
     var solids: [SolidLog]
     var sleeps: [SleepLog]
+    var growth: [GrowthLog]
+    var activities: [ActivityLog]
+    var health: [HealthLog]
     var events: [FamilyEvent]
     var invitations: [FamilyInvitation]
 
     enum CodingKeys: String, CodingKey {
         case profile, family, members, baby, observations, activityCompletions, lessonCompletions
-        case journal, feeds, diapers, pumps, solids, sleeps, events, invitations
+        case journal, feeds, diapers, pumps, solids, sleeps, growth, activities, health, events, invitations
     }
 
     init(
@@ -335,6 +338,9 @@ struct FamilySnapshot: Codable {
         pumps: [PumpLog],
         solids: [SolidLog] = [],
         sleeps: [SleepLog] = [],
+        growth: [GrowthLog] = [],
+        activities: [ActivityLog] = [],
+        health: [HealthLog] = [],
         events: [FamilyEvent],
         invitations: [FamilyInvitation]
     ) {
@@ -351,6 +357,9 @@ struct FamilySnapshot: Codable {
         self.pumps = pumps
         self.solids = solids
         self.sleeps = sleeps
+        self.growth = growth
+        self.activities = activities
+        self.health = health
         self.events = events
         self.invitations = invitations
     }
@@ -370,6 +379,9 @@ struct FamilySnapshot: Codable {
         pumps = try c.decode([PumpLog].self, forKey: .pumps)
         solids = try c.decodeIfPresent([SolidLog].self, forKey: .solids) ?? []
         sleeps = try c.decodeIfPresent([SleepLog].self, forKey: .sleeps) ?? []
+        growth = try c.decodeIfPresent([GrowthLog].self, forKey: .growth) ?? []
+        activities = try c.decodeIfPresent([ActivityLog].self, forKey: .activities) ?? []
+        health = try c.decodeIfPresent([HealthLog].self, forKey: .health) ?? []
         events = try c.decode([FamilyEvent].self, forKey: .events)
         invitations = try c.decode([FamilyInvitation].self, forKey: .invitations)
     }
