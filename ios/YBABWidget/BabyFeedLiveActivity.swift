@@ -1,4 +1,5 @@
 import ActivityKit
+import AppIntents
 import SwiftUI
 import WidgetKit
 
@@ -15,7 +16,15 @@ struct BabyFeedLiveActivity: Widget {
                     timerText(context.state).font(.title3.monospacedDigit()).foregroundStyle(YBABTheme.lavender)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    Text(subtitle(context.state)).font(.caption).foregroundStyle(YBABTheme.mist)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(subtitle(context.state)).font(.caption).foregroundStyle(YBABTheme.mist)
+                        if !context.state.confirmationText.isEmpty {
+                            Text(context.state.confirmationText)
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(YBABTheme.mint)
+                        }
+                        LiveActivityActionRow(state: context.state)
+                    }
                 }
             } compactLeading: {
                 Image(systemName: context.state.isActiveFeed ? "timer" : "drop.fill")
@@ -33,25 +42,76 @@ private struct LockScreenBanner: View {
     let context: ActivityViewContext<BabyFeedActivityAttributes>
 
     var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(context.state.isActiveFeed ? "Feeding \(context.state.babyName)" : "Since last feed")
-                    .font(.caption)
-                    .foregroundStyle(YBABTheme.mist)
-                timerText(context.state)
-                    .font(.title.monospacedDigit().weight(.bold))
-                    .foregroundStyle(YBABTheme.ivory)
-                Text(subtitle(context.state))
-                    .font(.caption)
-                    .foregroundStyle(YBABTheme.lavender)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(context.state.isActiveFeed ? "Feeding \(context.state.babyName)" : "Since last feed")
+                        .font(.caption)
+                        .foregroundStyle(YBABTheme.mist)
+                    timerText(context.state)
+                        .font(.title.monospacedDigit().weight(.bold))
+                        .foregroundStyle(YBABTheme.ivory)
+                    Text(subtitle(context.state))
+                        .font(.caption)
+                        .foregroundStyle(YBABTheme.lavender)
+                    if !context.state.confirmationText.isEmpty {
+                        Text(context.state.confirmationText)
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(YBABTheme.mint)
+                    }
+                }
+                Spacer()
+                Image(systemName: "moon.stars.fill").foregroundStyle(YBABTheme.honey)
             }
-            Spacer()
-            Image(systemName: "moon.stars.fill").foregroundStyle(YBABTheme.honey)
+            LiveActivityActionRow(state: context.state)
         }
         .padding()
         .liquidGlassCard(radius: 20)
         .activityBackgroundTint(YBABTheme.night.opacity(0.55))
         .activitySystemActionForegroundColor(YBABTheme.ivory)
+    }
+}
+
+private struct LiveActivityActionRow: View {
+    let state: BabyFeedActivityAttributes.ContentState
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                ForEach(Array(state.presetAmountsMl.enumerated()), id: \.offset) { _, amount in
+                    Button(intent: LogPresetFeedIntent(amountMl: amount)) {
+                        Text("+\(TrackerMath.compactQuantity(amount, unit: state.unit))")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(YBABTheme.ivory)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 6)
+                    }
+                    .buttonStyle(.plain)
+                    .liquidGlassPill(tint: YBABTheme.bottle)
+                }
+            }
+            HStack(spacing: 6) {
+                Button(intent: ToggleBottleMilkIntent()) {
+                    Text(state.milkKind.shortLabel)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(YBABTheme.ivory)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                }
+                .buttonStyle(.plain)
+                .liquidGlassPill(tint: YBABTheme.lavender)
+
+                Button(intent: ToggleNursingIntent()) {
+                    Text(state.isActiveFeed ? "Stop feed" : "Nurse")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(YBABTheme.ivory)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                }
+                .buttonStyle(.plain)
+                .liquidGlassPill(tint: YBABTheme.mint)
+            }
+        }
     }
 }
 

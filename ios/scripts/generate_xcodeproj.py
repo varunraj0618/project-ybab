@@ -62,11 +62,15 @@ test_support = [
     ROOT / "YBAB" / "Models.swift",
     ROOT / "YBAB" / "FamilyModels.swift",
     ROOT / "YBAB" / "AdaptiveLayout.swift",
+    ROOT / "Shared" / "TrackerCore.swift",
+    ROOT / "Shared" / "FeedPresetStore.swift",
+    ROOT / "Shared" / "FeedIntentNormalizer.swift",
+    ROOT / "Shared" / "PendingLogQueue.swift",
 ]
 
 file_ids = {}
 build_ids = {}
-n = 0x20
+n = 0x100
 
 
 def next_id():
@@ -323,6 +327,7 @@ app_settings = """
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = YBAB/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = \"Little Bean\";
 				LD_RUNPATH_SEARCH_PATHS = \"$(inherited) @executable_path/Frameworks\";
 				MARKETING_VERSION = 6.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = app.ybab.tracker;
@@ -338,6 +343,7 @@ widget_settings = """
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = YBABWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = \"Little Bean Live Feed\";
 				LD_RUNPATH_SEARCH_PATHS = \"$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks\";
 				MARKETING_VERSION = 6.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = app.ybab.tracker.widget;

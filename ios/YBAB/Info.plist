@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>YBAB</string>
+	<string>Little Bean</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -23,7 +23,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>YBAB can attach a private family photo to a journal memory.</string>
+	<string>Little Bean can attach a private family photo to a journal memory.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>YBABSupabaseURL</key>

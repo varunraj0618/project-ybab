@@ -5,7 +5,7 @@ enum APIError: LocalizedError {
     case message(String)
     var errorDescription: String? {
         switch self {
-        case .notConfigured: return "Add the Project YBAB Supabase URL and anon key in Settings."
+        case .notConfigured: return "Add the Little Bean Supabase URL and anon key in Settings."
         case .message(let m): return m
         }
     }

@@ -35,6 +35,7 @@ final class AppStore: ObservableObject {
             session = saved
         }
         if isDemo { apply(DemoStore.shared.snapshot) }
+        restoreRuntimeState()
     }
 
     var lastFeed: FeedLog? { feeds.sorted { $0.startedAt > $1.startedAt }.first }
@@ -53,7 +54,110 @@ final class AppStore: ObservableObject {
     func setUnit(_ next: VolumeUnit) {
         unit = next
         UserDefaults.standard.set(next.rawValue, forKey: "ybab.volumeUnit")
+        persistRuntimeContext()
         Task { await refreshLiveActivity() }
+    }
+
+    func persistRuntimeContext() {
+        TrackerRuntimeStore.persistContext(
+            familyId: familyId,
+            babyId: baby?.id,
+            babyName: babyName,
+            userId: actorId
+        )
+        TrackerRuntimeStore.persistActiveFeed(start: activeFeedStart, type: activeFeedType)
+    }
+
+    func restoreRuntimeState() {
+        if let active = TrackerRuntimeStore.activeFeed() {
+            activeFeedStart = active.start
+            activeFeedType = active.type
+        }
+        persistRuntimeContext()
+    }
+
+    func handleExternalLogChange() async {
+        restoreRuntimeState()
+        await applyPendingLogs()
+        if isDemo {
+            apply(DemoStore.shared.snapshot)
+        } else if session != nil {
+            await refresh()
+        }
+        persistRuntimeContext()
+        await refreshLiveActivity()
+    }
+
+    func applyPendingLogs() async {
+        let pending = PendingLogQueue.unsynced()
+        guard !pending.isEmpty else { return }
+        if isDemo {
+            DemoStore.shared.apply { snap in
+                for log in pending {
+                    Self.insertPending(log, into: &snap)
+                }
+            }
+            PendingLogQueue.clear()
+            apply(DemoStore.shared.snapshot)
+            return
+        }
+        for log in pending {
+            do {
+                try await IntentLogService.upload(log)
+                PendingLogQueue.remove(id: log.id)
+            } catch {
+                break
+            }
+        }
+    }
+
+    private static func insertPending(_ log: PendingTrackerLog, into snap: inout FamilySnapshot) {
+        switch log.kind {
+        case .feed:
+            let type = FeedType(rawValue: log.feedType ?? "") ?? .breastMilkBottle
+            let started = log.startedAt ?? log.createdAt
+            let feed = FeedLog(
+                id: log.id,
+                familyId: snap.family.id,
+                babyId: snap.baby.id,
+                createdBy: snap.profile.id,
+                startedAt: started,
+                endedAt: log.endedAt,
+                durationSeconds: log.durationSeconds,
+                feedType: type,
+                quantityMl: log.quantityMl,
+                notes: log.notes,
+                createdAt: log.createdAt,
+                updatedAt: log.createdAt
+            )
+            snap.feeds.insert(feed, at: 0)
+        case .diaper:
+            let diaper = DiaperLog(
+                id: log.id,
+                familyId: snap.family.id,
+                babyId: snap.baby.id,
+                createdBy: snap.profile.id,
+                changedAt: log.changedAt ?? log.createdAt,
+                diaperType: DiaperType(rawValue: log.diaperType ?? "") ?? .wet,
+                notes: log.notes
+            )
+            snap.diapers.insert(diaper, at: 0)
+        case .pump:
+            let pump = PumpLog(
+                id: log.id,
+                familyId: snap.family.id,
+                babyId: snap.baby.id,
+                createdBy: snap.profile.id,
+                startedAt: log.startedAt ?? log.createdAt,
+                endedAt: log.endedAt,
+                durationSeconds: log.durationSeconds,
+                leftMl: log.leftMl,
+                rightMl: log.rightMl,
+                totalMl: log.totalMl,
+                notes: log.notes
+            )
+            snap.pumps.insert(pump, at: 0)
+        }
     }
 
     func persist(_ session: AuthSession?) {
@@ -111,8 +215,10 @@ final class AppStore: ObservableObject {
     }
 
     func bootstrap() async {
+        await applyPendingLogs()
         if isDemo {
             apply(DemoStore.shared.snapshot)
+            persistRuntimeContext()
             await refreshLiveActivity()
             return
         }
@@ -230,6 +336,7 @@ final class AppStore: ObservableObject {
     func startNursing(_ type: FeedType) {
         activeFeedType = type
         activeFeedStart = Date()
+        persistRuntimeContext()
         Task { await refreshLiveActivity() }
     }
 
@@ -238,6 +345,7 @@ final class AppStore: ObservableObject {
         await saveFeed(type: type, startedAt: start, endedAt: Date(), quantityMl: nil, notes: "")
         activeFeedStart = nil
         activeFeedType = nil
+        persistRuntimeContext()
     }
 
     func saveFeed(type: FeedType, startedAt: Date, endedAt: Date?, quantityMl: Double?, notes: String, id: UUID? = nil) async {
@@ -506,6 +614,7 @@ final class AppStore: ObservableObject {
         journal = snap.journal
         events = snap.events
         invitations = snap.invitations
+        persistRuntimeContext()
     }
 
     private func clearFamily() {
@@ -526,6 +635,8 @@ final class AppStore: ObservableObject {
         activePumpStart = nil
         activeFeedStart = nil
         activeFeedType = nil
+        TrackerRuntimeStore.persistContext(familyId: nil, babyId: nil, babyName: "Baby", userId: nil)
+        TrackerRuntimeStore.persistActiveFeed(start: nil, type: nil)
     }
 
     private func pushEvent(_ snap: inout FamilySnapshot, kind: String, summary: String) {
@@ -590,9 +701,11 @@ final class AppStore: ObservableObject {
         if let me = members.first(where: { $0.userId == userId }) {
             profile = ParentProfile(id: me.userId, displayName: me.displayName, role: me.role)
         }
+        persistRuntimeContext()
     }
 
     func refreshLiveActivity() async {
+        persistRuntimeContext()
         await LiveActivityManager.shared.sync(
             babyName: babyName,
             lastFeed: lastFeed,

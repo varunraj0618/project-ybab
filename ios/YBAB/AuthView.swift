@@ -12,9 +12,11 @@ struct AuthView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("Project YBAB").font(.caption.weight(.semibold)).foregroundStyle(YBABTheme.mist)
+                    Text("Little Bean").font(.caption.weight(.semibold)).foregroundStyle(YBABTheme.mist)
                     Text(isSignup ? "Create your family account" : "Welcome back")
                         .font(.largeTitle.bold()).foregroundStyle(YBABTheme.ivory)
+                    Text("Project YBAB · little moments, big beginnings")
+                        .font(.footnote).foregroundStyle(YBABTheme.lavender)
                     Text("Sign in with your family email and password. Partners share live data; friends create their own isolated family.")
                         .foregroundStyle(YBABTheme.mist)
                     if !SupabaseConfig.isConfigured {
@@ -47,7 +49,7 @@ struct AuthView: View {
                     .foregroundStyle(YBABTheme.lavender)
                     Button("Explore Demo Mode") { store.enterDemo() }
                         .buttonStyle(PrimaryButton())
-                    Text("Demo Mode keeps a fictional family on this device so every tab works before you sign in.")
+                    Text("Demo Mode keeps a fictional Little Bean family on this device so every tab works before you sign in.")
                         .font(.footnote).foregroundStyle(YBABTheme.mist)
                     Button("Supabase settings") { showSettings = true }
                         .foregroundStyle(YBABTheme.mist)

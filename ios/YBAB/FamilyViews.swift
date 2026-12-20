@@ -31,6 +31,7 @@ struct FamilyScreen: View {
                         profileCard
                         babyCard
                         settingsCard
+                        SiriPresetsCard()
                         privacyCard
                         feedbackCard
                         dataCard
@@ -56,7 +57,7 @@ struct FamilyScreen: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(store.family?.name ?? "Family").font(.headline).foregroundStyle(YBABTheme.ivory)
             if store.isDemo {
-                Text("Demo mode · switch which fictional parent is using the app")
+                Text("Little Bean Demo Mode · switch which fictional parent is using the app")
                     .font(.caption).foregroundStyle(YBABTheme.honey)
                 HStack {
                     Button("Alex") { store.switchDemoParent(false) }
@@ -191,7 +192,7 @@ struct FamilyScreen: View {
     private var privacyCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Privacy & terms").font(.headline).foregroundStyle(YBABTheme.ivory)
-            Text("Only the parents in your family can read baby records. Photos stay in a private bucket. There is no advertising or third-party tracking. Project YBAB is educational only and is not medical advice.")
+            Text("Only the parents in your family can read baby records. Photos stay in a private bucket. There is no advertising or third-party tracking. Little Bean (Project YBAB) is educational only and is not medical advice.")
                 .font(.caption).foregroundStyle(YBABTheme.mist)
         }
         .liquidGlassCard()
