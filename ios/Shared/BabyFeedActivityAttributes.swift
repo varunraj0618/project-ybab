@@ -16,6 +16,8 @@ struct BabyFeedActivityAttributes: ActivityAttributes {
         var volumeUnit: String
         var selectedMilkType: String
         var confirmationText: String
+        var activeSleepStartedAt: Date?
+        var activeSleepLabel: String
 
         init(
             mode: String,
@@ -28,7 +30,9 @@ struct BabyFeedActivityAttributes: ActivityAttributes {
             presetAmountsMl: [Double] = FeedPresetStore.defaultPresetsMl(for: .ml),
             volumeUnit: String = VolumeUnit.ml.rawValue,
             selectedMilkType: String = BottleMilkKind.breastMilk.rawValue,
-            confirmationText: String = ""
+            confirmationText: String = "",
+            activeSleepStartedAt: Date? = nil,
+            activeSleepLabel: String = ""
         ) {
             self.mode = mode
             self.lastFeedDate = lastFeedDate
@@ -41,6 +45,8 @@ struct BabyFeedActivityAttributes: ActivityAttributes {
             self.volumeUnit = volumeUnit
             self.selectedMilkType = selectedMilkType
             self.confirmationText = confirmationText
+            self.activeSleepStartedAt = activeSleepStartedAt
+            self.activeSleepLabel = activeSleepLabel
         }
 
         init(from decoder: Decoder) throws {
@@ -56,9 +62,12 @@ struct BabyFeedActivityAttributes: ActivityAttributes {
             volumeUnit = try c.decodeIfPresent(String.self, forKey: .volumeUnit) ?? VolumeUnit.ml.rawValue
             selectedMilkType = try c.decodeIfPresent(String.self, forKey: .selectedMilkType) ?? BottleMilkKind.breastMilk.rawValue
             confirmationText = try c.decodeIfPresent(String.self, forKey: .confirmationText) ?? ""
+            activeSleepStartedAt = try c.decodeIfPresent(Date.self, forKey: .activeSleepStartedAt)
+            activeSleepLabel = try c.decodeIfPresent(String.self, forKey: .activeSleepLabel) ?? ""
         }
 
         var isActiveFeed: Bool { mode == "activeFeed" }
+        var isActiveSleep: Bool { mode == "activeSleep" || activeSleepStartedAt != nil }
 
         var unit: VolumeUnit { volumeUnit == VolumeUnit.oz.rawValue ? .oz : .ml }
 
@@ -87,11 +96,19 @@ enum LiveActivityStateFactory {
         activeStart: Date?,
         activeLabel: String?,
         confirmation: String = "",
+        activeSleepStart: Date? = nil,
+        activeSleepLabel: String? = nil,
         defaults: UserDefaults = .standard
     ) -> BabyFeedActivityAttributes.ContentState {
         let unit = FeedPresetStore.savedUnit(defaults: defaults)
+        let sleep = activeSleepStart ?? TrackerRuntimeStore.activeSleep(defaults: defaults)?.start
+        let sleepLabel = activeSleepLabel ?? TrackerRuntimeStore.activeSleep(defaults: defaults).map { $0.type == "night" ? "Night sleep" : "Nap" }
+        let mode: String
+        if sleep != nil { mode = "activeSleep" }
+        else if activeStart != nil { mode = "activeFeed" }
+        else { mode = "sinceLastFeed" }
         return BabyFeedActivityAttributes.ContentState(
-            mode: activeStart == nil ? "sinceLastFeed" : "activeFeed",
+            mode: mode,
             lastFeedDate: lastFeedDate,
             lastFeedType: lastFeedType,
             lastFeedDetail: lastFeedDetail,
@@ -101,7 +118,9 @@ enum LiveActivityStateFactory {
             presetAmountsMl: FeedPresetStore.presetsMl(unit: unit, defaults: defaults),
             volumeUnit: unit.rawValue,
             selectedMilkType: FeedPresetStore.defaultMilkKind(defaults: defaults).rawValue,
-            confirmationText: confirmation
+            confirmationText: confirmation,
+            activeSleepStartedAt: sleep,
+            activeSleepLabel: sleepLabel ?? ""
         )
     }
 }

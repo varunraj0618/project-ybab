@@ -311,6 +311,66 @@ struct FamilySnapshot: Codable {
     var feeds: [FeedLog]
     var diapers: [DiaperLog]
     var pumps: [PumpLog]
+    var solids: [SolidLog]
+    var sleeps: [SleepLog]
     var events: [FamilyEvent]
     var invitations: [FamilyInvitation]
+
+    enum CodingKeys: String, CodingKey {
+        case profile, family, members, baby, observations, activityCompletions, lessonCompletions
+        case journal, feeds, diapers, pumps, solids, sleeps, events, invitations
+    }
+
+    init(
+        profile: ParentProfile,
+        family: FamilyRecord,
+        members: [FamilyMember],
+        baby: BabyProfile,
+        observations: [Observation],
+        activityCompletions: [ActivityCompletion],
+        lessonCompletions: [LessonCompletion],
+        journal: [JournalEntry],
+        feeds: [FeedLog],
+        diapers: [DiaperLog],
+        pumps: [PumpLog],
+        solids: [SolidLog] = [],
+        sleeps: [SleepLog] = [],
+        events: [FamilyEvent],
+        invitations: [FamilyInvitation]
+    ) {
+        self.profile = profile
+        self.family = family
+        self.members = members
+        self.baby = baby
+        self.observations = observations
+        self.activityCompletions = activityCompletions
+        self.lessonCompletions = lessonCompletions
+        self.journal = journal
+        self.feeds = feeds
+        self.diapers = diapers
+        self.pumps = pumps
+        self.solids = solids
+        self.sleeps = sleeps
+        self.events = events
+        self.invitations = invitations
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        profile = try c.decode(ParentProfile.self, forKey: .profile)
+        family = try c.decode(FamilyRecord.self, forKey: .family)
+        members = try c.decode([FamilyMember].self, forKey: .members)
+        baby = try c.decode(BabyProfile.self, forKey: .baby)
+        observations = try c.decode([Observation].self, forKey: .observations)
+        activityCompletions = try c.decode([ActivityCompletion].self, forKey: .activityCompletions)
+        lessonCompletions = try c.decode([LessonCompletion].self, forKey: .lessonCompletions)
+        journal = try c.decode([JournalEntry].self, forKey: .journal)
+        feeds = try c.decode([FeedLog].self, forKey: .feeds)
+        diapers = try c.decode([DiaperLog].self, forKey: .diapers)
+        pumps = try c.decode([PumpLog].self, forKey: .pumps)
+        solids = try c.decodeIfPresent([SolidLog].self, forKey: .solids) ?? []
+        sleeps = try c.decodeIfPresent([SleepLog].self, forKey: .sleeps) ?? []
+        events = try c.decode([FamilyEvent].self, forKey: .events)
+        invitations = try c.decode([FamilyInvitation].self, forKey: .invitations)
+    }
 }

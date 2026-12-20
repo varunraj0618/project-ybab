@@ -40,6 +40,35 @@ struct ToggleBottleMilkIntent: LiveActivityIntent {
 }
 
 @available(iOS 17.0, *)
+@available(iOS 17.0, *)
+struct StartSleepLiveIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "Start sleep"
+    static var isDiscoverable = false
+    static var openAppWhenRun = false
+
+    init() {}
+
+    func perform() async throws -> some IntentResult {
+        _ = await IntentLogService.startSleep(typeRaw: "nap")
+        return .result()
+    }
+}
+
+@available(iOS 17.0, *)
+struct EndSleepLiveIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "End sleep"
+    static var isDiscoverable = false
+    static var openAppWhenRun = false
+
+    init() {}
+
+    func perform() async throws -> some IntentResult {
+        _ = await IntentLogService.endSleep()
+        return .result()
+    }
+}
+
+@available(iOS 17.0, *)
 struct ToggleNursingIntent: LiveActivityIntent {
     static var title: LocalizedStringResource = "Start or stop nursing"
     static var isDiscoverable = false

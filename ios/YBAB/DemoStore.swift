@@ -9,7 +9,7 @@ enum DemoIDs {
 
 final class DemoStore {
     static let shared = DemoStore()
-    private let key = "ybab.ios.demo.v1"
+    private let key = "ybab.ios.demo.v2"
     private(set) var snapshot: FamilySnapshot
 
     private init() {
@@ -68,6 +68,26 @@ final class DemoStore {
                 durationSeconds: mins * 60, leftMl: left, rightMl: right, totalMl: left + right, notes: ""
             )
         }
+        func sleep(_ daysAgo: Int, _ h: Int, _ m: Int, mins: Int, type: SleepType, location: SleepLocation, quality: SleepQuality, who: UUID = DemoIDs.mom) -> SleepLog {
+            let start = ts(daysAgo, h, m)
+            return SleepLog(
+                id: UUID(), familyId: DemoIDs.family, babyId: DemoIDs.baby, loggedBy: who,
+                startedAt: start, endedAt: start.addingTimeInterval(TimeInterval(mins * 60)),
+                durationMinutes: mins, sleepType: type, location: location, quality: quality, notes: "", createdAt: start
+            )
+        }
+        func solid(
+            _ daysAgo: Int, _ h: Int, _ m: Int, _ name: String, category: FoodCategory,
+            prep: SolidPreparation, portion: SolidPortion, preference: SolidPreference,
+            allergens: [TopAllergen] = [], reaction: SolidReaction = .none, who: UUID = DemoIDs.dad
+        ) -> SolidLog {
+            let at = ts(daysAgo, h, m)
+            return SolidLog(
+                id: UUID(), familyId: DemoIDs.family, babyId: DemoIDs.baby, loggedBy: who, loggedAt: at,
+                foodName: name, foodCategory: category, preparation: prep, portion: portion, preference: preference,
+                allergens: allergens, reaction: reaction, reactionNotes: "", notes: "Demo sample", createdAt: at
+            )
+        }
 
         return FamilySnapshot(
             profile: ParentProfile(id: DemoIDs.dad, displayName: "Alex", role: "Dad"),
@@ -123,6 +143,25 @@ final class DemoStore {
                 pump(1, 6, 0, left: 42, right: 40, mins: 20), pump(1, 10, 15, left: 36, right: 34, mins: 16),
                 pump(1, 14, 40, left: 48, right: 44, mins: 21), pump(1, 21, 10, left: 30, right: 32, mins: 14),
                 pump(2, 7, 20, left: 40, right: 38, mins: 18), pump(2, 18, 0, left: 44, right: 41, mins: 19),
+            ],
+            solids: [
+                solid(0, 8, 40, "Avocado", category: .fruit, prep: .mashed, portion: .fewBites, preference: .loved),
+                solid(0, 12, 50, "Banana", category: .fruit, prep: .puree, portion: .taste, preference: .liked, who: DemoIDs.mom),
+                solid(1, 9, 10, "Sweet potato", category: .veg, prep: .puree, portion: .half, preference: .loved),
+                solid(1, 17, 20, "Oatmeal", category: .grain, prep: .puree, portion: .fewBites, preference: .neutral, who: DemoIDs.mom),
+                solid(2, 11, 0, "Yogurt", category: .dairy, prep: .mashed, portion: .taste, preference: .liked, allergens: [.milk]),
+                solid(2, 18, 30, "Peanut butter", category: .legume, prep: .puree, portion: .taste, preference: .neutral, allergens: [.peanut], reaction: .mildRash, who: DemoIDs.mom),
+            ],
+            sleeps: [
+                sleep(0, 7, 20, mins: 42, type: .nap, location: .bassinet, quality: .peaceful),
+                sleep(0, 10, 15, mins: 55, type: .nap, location: .contact, quality: .peaceful, who: DemoIDs.dad),
+                sleep(0, 13, 40, mins: 38, type: .nap, location: .stroller, quality: .restless),
+                sleep(1, 8, 0, mins: 50, type: .nap, location: .bassinet, quality: .peaceful),
+                sleep(1, 11, 30, mins: 47, type: .nap, location: .carrier, quality: .fussy, who: DemoIDs.dad),
+                sleep(1, 15, 10, mins: 40, type: .nap, location: .crib, quality: .peaceful),
+                sleep(1, 20, 30, mins: 180, type: .night, location: .bassinet, quality: .restless),
+                sleep(2, 9, 0, mins: 60, type: .nap, location: .contact, quality: .peaceful, who: DemoIDs.dad),
+                sleep(2, 19, 45, mins: 210, type: .night, location: .bassinet, quality: .peaceful),
             ],
             events: [
                 FamilyEvent(id: UUID(), familyId: DemoIDs.family, actorId: DemoIDs.dad, actorName: "Alex", kind: "activity_completed", summary: "Alex completed Chest-to-chest tummy time", createdAt: ts(0, 8, 0)),

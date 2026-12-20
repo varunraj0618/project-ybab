@@ -67,6 +67,9 @@ targets:
       - path: Shared/VolumeEntryMath.swift
       - path: Shared/FeedIntentNormalizer.swift
       - path: Shared/PendingLogQueue.swift
+      - path: Shared/FirstFoodsCatalog.swift
+      - path: YBAB/SolidsCore.swift
+      - path: YBAB/SleepCore.swift
       - path: YBAB/Resources/content.json
     settings:
       base:

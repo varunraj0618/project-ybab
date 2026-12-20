@@ -169,6 +169,78 @@ enum IntentLogService {
         )
     }
 
+    static func startSleep(typeRaw: String) async -> IntentLogResult {
+        let baby = TrackerRuntimeStore.babyName()
+        if TrackerRuntimeStore.activeSleep() != nil {
+            return IntentLogResult(outcome: .queued, dialog: "\(baby) is already sleeping in Little Bean.", babyName: baby)
+        }
+        let type = typeRaw == "night" ? "night" : "nap"
+        let start = Date()
+        let sleepId = UUID()
+        TrackerRuntimeStore.persistActiveSleep(start: start, type: type, id: sleepId)
+        let pending = PendingTrackerLog.sleep(startedAt: start, endedAt: nil, sleepType: type, location: nil, quality: nil, notes: "", sleepLogId: sleepId)
+        let outcome = await persist(pending)
+        await refreshLiveActivity(confirmation: type == "night" ? "Night sleep started" : "Nap started")
+        NotificationCenter.default.post(name: .ybabLogsDidChange, object: nil)
+        let label = type == "night" ? "night sleep" : "a nap"
+        return IntentLogResult(outcome: outcome, dialog: "Started \(label) for \(baby) in Little Bean.", babyName: baby)
+    }
+
+    static func endSleep(location: String? = nil, quality: String? = nil, notes: String = "") async -> IntentLogResult {
+        let baby = TrackerRuntimeStore.babyName()
+        guard let active = TrackerRuntimeStore.activeSleep() else {
+            return IntentLogResult(outcome: .queued, dialog: "There is no sleep timer running in Little Bean.", babyName: baby)
+        }
+        let ended = Date()
+        let pending = PendingTrackerLog.sleep(
+            startedAt: active.start,
+            endedAt: ended,
+            sleepType: active.type,
+            location: location,
+            quality: quality,
+            notes: notes,
+            sleepLogId: active.id
+        )
+        let outcome = await persist(pending)
+        TrackerRuntimeStore.persistActiveSleep(start: nil, type: nil, id: nil)
+        await refreshLiveActivity(confirmation: "Sleep saved")
+        NotificationCenter.default.post(name: .ybabLogsDidChange, object: nil)
+        let minutes = max(0, Int(ended.timeIntervalSince(active.start) / 60.0))
+        let suffix = outcome == .uploaded ? "" : " Saved on this iPhone."
+        return IntentLogResult(
+            outcome: outcome,
+            dialog: "Ended sleep for \(baby) after \(TrackerMath.formatDuration(minutes * 60)).\(suffix)",
+            babyName: baby
+        )
+    }
+
+    static func logSolid(foodName: String, notes: String = "") async -> IntentLogResult {
+        let baby = TrackerRuntimeStore.babyName()
+        let trimmed = foodName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = trimmed.isEmpty ? "Solid meal" : trimmed
+        let catalog = FirstFoodsCatalog.food(named: name)
+        let pending = PendingTrackerLog.solid(
+            foodName: catalog?.name ?? name,
+            category: catalog?.category.rawValue ?? "combo",
+            preparation: "puree",
+            portion: "taste",
+            preference: "liked",
+            allergens: (catalog?.allergens ?? []).map(\.rawValue),
+            reaction: "none",
+            reactionNotes: "",
+            loggedAt: Date(),
+            notes: notes
+        )
+        let outcome = await persist(pending)
+        NotificationCenter.default.post(name: .ybabLogsDidChange, object: nil)
+        let suffix = outcome == .uploaded ? "" : " Saved on this iPhone."
+        return IntentLogResult(
+            outcome: outcome,
+            dialog: "Logged \(catalog?.name ?? name) for \(baby).\(suffix)",
+            babyName: baby
+        )
+    }
+
     static func persist(_ log: PendingTrackerLog) async -> IntentLogOutcome {
         if TrackerRuntimeStore.isDemo {
             PendingLogQueue.enqueue(log)
@@ -221,6 +293,45 @@ enum IntentLogService {
             if let rightMl = log.rightMl { row["right_ml"] = rightMl }
             if let totalMl = log.totalMl { row["total_ml"] = totalMl }
             try await insert(table: "pump_logs", token: token, familyId: familyId, babyId: babyId, row: row)
+        case .solid:
+            let row: [String: Any] = [
+                "logged_at": ISO8601.string(log.loggedAt ?? Date()),
+                "food_name": log.foodName ?? "Solid meal",
+                "food_category": log.foodCategory ?? "combo",
+                "preparation": log.preparation ?? "puree",
+                "portion": log.portion ?? "taste",
+                "preference": log.preference ?? "neutral",
+                "allergens": log.allergens ?? [],
+                "reaction": log.reaction ?? "none",
+                "reaction_notes": log.reactionNotes ?? "",
+                "notes": log.notes,
+            ]
+            try await insert(table: "solid_logs", token: token, familyId: familyId, babyId: babyId, row: row)
+        case .sleep:
+            if let endedAt = log.endedAt, let sleepId = log.sleepLogId {
+                var row: [String: Any] = [
+                    "ended_at": ISO8601.string(endedAt),
+                    "duration_minutes": log.durationMinutes ?? Int(endedAt.timeIntervalSince(log.startedAt ?? endedAt) / 60.0),
+                    "notes": log.notes,
+                ]
+                if let location = log.location { row["location"] = location }
+                if let quality = log.quality { row["quality"] = quality }
+                try await patch(table: "sleep_logs", token: token, id: sleepId, row: row)
+            } else {
+                var row: [String: Any] = [
+                    "id": (log.sleepLogId ?? log.id).uuidString,
+                    "started_at": ISO8601.string(log.startedAt ?? Date()),
+                    "sleep_type": log.sleepType ?? "nap",
+                    "notes": log.notes,
+                ]
+                if let endedAt = log.endedAt {
+                    row["ended_at"] = ISO8601.string(endedAt)
+                    row["duration_minutes"] = log.durationMinutes ?? Int(endedAt.timeIntervalSince(log.startedAt ?? endedAt) / 60.0)
+                }
+                if let location = log.location { row["location"] = location }
+                if let quality = log.quality { row["quality"] = quality }
+                try await insert(table: "sleep_logs", token: token, familyId: familyId, babyId: babyId, row: row)
+            }
         }
     }
 
@@ -228,6 +339,7 @@ enum IntentLogService {
         guard #available(iOS 16.2, *) else { return }
         let last = TrackerRuntimeStore.lastFeed()
         let active = TrackerRuntimeStore.activeFeed()
+        let sleep = TrackerRuntimeStore.activeSleep()
         let state = LiveActivityStateFactory.make(
             babyName: TrackerRuntimeStore.babyName(),
             lastFeedDate: last.date,
@@ -235,7 +347,9 @@ enum IntentLogService {
             lastFeedDetail: last.detail,
             activeStart: active?.start,
             activeLabel: active?.type.label,
-            confirmation: confirmation
+            confirmation: confirmation,
+            activeSleepStart: sleep?.start,
+            activeSleepLabel: sleep.map { $0.type == "night" ? "Night sleep" : "Nap" }
         )
         for activity in Activity<BabyFeedActivityAttributes>.activities {
             await activity.update(ActivityContent(state: state, staleDate: nil))
@@ -277,6 +391,24 @@ enum IntentLogService {
         guard let url = URL(string: base + "/rest/v1/\(table)") else { throw IntentLogError.badURL }
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
+        req.setValue(key, forHTTPHeaderField: "apikey")
+        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("return=minimal", forHTTPHeaderField: "Prefer")
+        req.httpBody = body
+        let (_, response) = try await URLSession.shared.data(for: req)
+        let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(code) else { throw IntentLogError.http(code) }
+    }
+
+    private static func patch(table: String, token: String, id: UUID, row: [String: Any]) async throws {
+        let key = anonKey()
+        guard key.count > 20 else { throw IntentLogError.notConfigured }
+        let body = try JSONSerialization.data(withJSONObject: row)
+        let base = supabaseURL().trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        guard let url = URL(string: base + "/rest/v1/\(table)?id=eq.\(id.uuidString)") else { throw IntentLogError.badURL }
+        var req = URLRequest(url: url)
+        req.httpMethod = "PATCH"
         req.setValue(key, forHTTPHeaderField: "apikey")
         req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")

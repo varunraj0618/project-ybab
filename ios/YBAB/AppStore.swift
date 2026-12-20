@@ -13,6 +13,8 @@ final class AppStore: ObservableObject {
     @Published var feeds: [FeedLog] = []
     @Published var diapers: [DiaperLog] = []
     @Published var pumps: [PumpLog] = []
+    @Published var solids: [SolidLog] = []
+    @Published var sleeps: [SleepLog] = []
     @Published var observations: [Observation] = []
     @Published var activityCompletions: [ActivityCompletion] = []
     @Published var lessonCompletions: [LessonCompletion] = []
@@ -25,6 +27,9 @@ final class AppStore: ObservableObject {
     @Published var unit: VolumeUnit = UserDefaults.standard.string(forKey: "ybab.volumeUnit") == "oz" ? .oz : .ml
     @Published var activeFeedStart: Date?
     @Published var activeFeedType: FeedType?
+    @Published var activeSleepStart: Date?
+    @Published var activeSleepType: SleepType?
+    @Published var activeSleepId: UUID?
 
     private let sessionKey = "ybab.ios.session"
     let content = ContentLibrary.shared
@@ -41,6 +46,16 @@ final class AppStore: ObservableObject {
     var lastFeed: FeedLog? { feeds.sorted { $0.startedAt > $1.startedAt }.first }
     var lastDiaper: DiaperLog? { diapers.sorted { $0.changedAt > $1.changedAt }.first }
     var lastPump: PumpLog? { pumps.sorted { $0.startedAt > $1.startedAt }.first }
+    var lastSolid: SolidLog? { solids.sorted { $0.loggedAt > $1.loggedAt }.first }
+    var lastSleep: SleepLog? { sleeps.sorted { $0.startedAt > $1.startedAt }.first }
+    var napPrediction: NapWindowPrediction {
+        SleepMath.predictNapWindow(
+            dateOfBirth: baby?.dateOfBirth ?? AgeMath.isoDate(Date()),
+            sleeps: sleeps,
+            dueDate: baby?.dueDate,
+            useCorrected: baby?.useCorrectedAge ?? false
+        )
+    }
     var babyName: String { baby?.nickname ?? "Baby" }
     var isSignedIn: Bool { isDemo || session != nil }
     var familyReady: Bool { familyId != nil && baby != nil }
@@ -66,12 +81,22 @@ final class AppStore: ObservableObject {
             userId: actorId
         )
         TrackerRuntimeStore.persistActiveFeed(start: activeFeedStart, type: activeFeedType)
+        TrackerRuntimeStore.persistActiveSleep(start: activeSleepStart, type: activeSleepType?.rawValue, id: activeSleepId)
     }
 
     func restoreRuntimeState() {
         if let active = TrackerRuntimeStore.activeFeed() {
             activeFeedStart = active.start
             activeFeedType = active.type
+        }
+        if let sleep = TrackerRuntimeStore.activeSleep() {
+            activeSleepStart = sleep.start
+            activeSleepType = SleepType(rawValue: sleep.type) ?? .nap
+            activeSleepId = sleep.id
+        } else if let remote = SleepMath.activeSleep(sleeps) {
+            activeSleepStart = remote.startedAt
+            activeSleepType = remote.sleepType
+            activeSleepId = remote.id
         }
         persistRuntimeContext()
     }
@@ -157,6 +182,49 @@ final class AppStore: ObservableObject {
                 notes: log.notes
             )
             snap.pumps.insert(pump, at: 0)
+        case .solid:
+            let meal = SolidLog(
+                id: log.id,
+                familyId: snap.family.id,
+                babyId: snap.baby.id,
+                loggedBy: snap.profile.id,
+                loggedAt: log.loggedAt ?? log.createdAt,
+                foodName: log.foodName ?? "Solid meal",
+                foodCategory: FoodCategory(rawValue: log.foodCategory ?? "") ?? .combo,
+                preparation: SolidPreparation(rawValue: log.preparation ?? "") ?? .puree,
+                portion: SolidPortion(rawValue: log.portion ?? "") ?? .taste,
+                preference: SolidPreference(rawValue: log.preference ?? "") ?? .neutral,
+                allergens: (log.allergens ?? []).compactMap(TopAllergen.init(rawValue:)),
+                reaction: SolidReaction(rawValue: log.reaction ?? "") ?? .none,
+                reactionNotes: log.reactionNotes ?? "",
+                notes: log.notes,
+                createdAt: log.createdAt
+            )
+            snap.solids.insert(meal, at: 0)
+        case .sleep:
+            if let ended = log.endedAt, let existingId = log.sleepLogId, let i = snap.sleeps.firstIndex(where: { $0.id == existingId }) {
+                snap.sleeps[i].endedAt = ended
+                snap.sleeps[i].durationMinutes = log.durationMinutes
+                snap.sleeps[i].location = log.location.flatMap(SleepLocation.init(rawValue:))
+                snap.sleeps[i].quality = log.quality.flatMap(SleepQuality.init(rawValue:))
+                snap.sleeps[i].notes = log.notes
+            } else {
+                let sleep = SleepLog(
+                    id: log.sleepLogId ?? log.id,
+                    familyId: snap.family.id,
+                    babyId: snap.baby.id,
+                    loggedBy: snap.profile.id,
+                    startedAt: log.startedAt ?? log.createdAt,
+                    endedAt: log.endedAt,
+                    durationMinutes: log.durationMinutes,
+                    sleepType: SleepType(rawValue: log.sleepType ?? "") ?? .nap,
+                    location: log.location.flatMap(SleepLocation.init(rawValue:)),
+                    quality: log.quality.flatMap(SleepQuality.init(rawValue:)),
+                    notes: log.notes,
+                    createdAt: log.createdAt
+                )
+                snap.sleeps.insert(sleep, at: 0)
+            }
         }
     }
 
@@ -467,6 +535,227 @@ final class AppStore: ObservableObject {
         }
     }
 
+    func saveSolid(
+        foodName: String,
+        category: FoodCategory,
+        preparation: SolidPreparation,
+        portion: SolidPortion,
+        preference: SolidPreference,
+        allergens: [TopAllergen],
+        reaction: SolidReaction,
+        reactionNotes: String,
+        notes: String,
+        loggedAt: Date,
+        id: UUID? = nil
+    ) async {
+        if isDemo {
+            DemoStore.shared.apply { snap in
+                let log = SolidLog(
+                    id: id ?? UUID(), familyId: snap.family.id, babyId: snap.baby.id, loggedBy: snap.profile.id,
+                    loggedAt: loggedAt, foodName: foodName, foodCategory: category, preparation: preparation,
+                    portion: portion, preference: preference, allergens: allergens, reaction: reaction,
+                    reactionNotes: reactionNotes, notes: notes, createdAt: Date()
+                )
+                if let id, let i = snap.solids.firstIndex(where: { $0.id == id }) { snap.solids[i] = log }
+                else { snap.solids.insert(log, at: 0) }
+                self.pushEvent(&snap, kind: "solid_logged", summary: "\(snap.profile.displayName) logged a solid meal: \(foodName)")
+            }
+            apply(DemoStore.shared.snapshot)
+            return
+        }
+        await run {
+            guard let token = session?.accessToken, let familyId, let baby else { throw APIError.message("Family not loaded") }
+            let row: [String: Any] = [
+                "logged_at": ISO8601.string(loggedAt),
+                "food_name": foodName,
+                "food_category": category.rawValue,
+                "preparation": preparation.rawValue,
+                "portion": portion.rawValue,
+                "preference": preference.rawValue,
+                "allergens": allergens.map(\.rawValue),
+                "reaction": reaction.rawValue,
+                "reaction_notes": reactionNotes,
+                "notes": notes,
+            ]
+            if let id { try await SupabaseAPI.shared.updateSolid(token: token, id: id, solid: row) }
+            else { try await SupabaseAPI.shared.insertSolid(token: token, familyId: familyId, babyId: baby.id, solid: row) }
+            try await loadFamily()
+        }
+    }
+
+    func deleteSolid(_ id: UUID) async {
+        if isDemo {
+            DemoStore.shared.apply { $0.solids.removeAll { $0.id == id } }
+            apply(DemoStore.shared.snapshot)
+            return
+        }
+        await run {
+            guard let token = session?.accessToken else { return }
+            try await SupabaseAPI.shared.deleteSolid(token: token, id: id)
+            try await loadFamily()
+        }
+    }
+
+    func startSleep(_ type: SleepType) async {
+        if activeSleepStart != nil { return }
+        let start = Date()
+        activeSleepStart = start
+        activeSleepType = type
+        persistRuntimeContext()
+        if isDemo {
+            let id = UUID()
+            DemoStore.shared.apply { snap in
+                let log = SleepLog(
+                    id: id, familyId: snap.family.id, babyId: snap.baby.id, loggedBy: snap.profile.id,
+                    startedAt: start, endedAt: nil, durationMinutes: nil, sleepType: type,
+                    location: nil, quality: nil, notes: "", createdAt: start
+                )
+                snap.sleeps.insert(log, at: 0)
+                self.pushEvent(&snap, kind: "sleep_logged", summary: "\(snap.profile.displayName) started \(type == .night ? "night sleep" : "a nap")")
+            }
+            activeSleepId = id
+            apply(DemoStore.shared.snapshot)
+            persistRuntimeContext()
+            await refreshLiveActivity()
+            return
+        }
+        await run {
+            guard let token = session?.accessToken, let familyId, let baby else { throw APIError.message("Family not loaded") }
+            let row: [String: Any] = [
+                "started_at": ISO8601.string(start),
+                "sleep_type": type.rawValue,
+                "notes": "",
+            ]
+            activeSleepId = try await SupabaseAPI.shared.insertSleep(token: token, familyId: familyId, babyId: baby.id, sleep: row)
+            persistRuntimeContext()
+            try await loadFamily()
+        }
+        await refreshLiveActivity()
+    }
+
+    func endSleep(location: SleepLocation?, quality: SleepQuality?, notes: String) async {
+        guard let start = activeSleepStart else { return }
+        let ended = Date()
+        let minutes = max(0, Int(ended.timeIntervalSince(start) / 60.0))
+        if isDemo {
+            DemoStore.shared.apply { snap in
+                if let id = self.activeSleepId, let i = snap.sleeps.firstIndex(where: { $0.id == id }) {
+                    snap.sleeps[i].endedAt = ended
+                    snap.sleeps[i].durationMinutes = minutes
+                    snap.sleeps[i].location = location
+                    snap.sleeps[i].quality = quality
+                    snap.sleeps[i].notes = notes
+                } else {
+                    let log = SleepLog(
+                        id: UUID(), familyId: snap.family.id, babyId: snap.baby.id, loggedBy: snap.profile.id,
+                        startedAt: start, endedAt: ended, durationMinutes: minutes,
+                        sleepType: self.activeSleepType ?? .nap, location: location, quality: quality, notes: notes, createdAt: start
+                    )
+                    snap.sleeps.insert(log, at: 0)
+                }
+                self.pushEvent(&snap, kind: "sleep_logged", summary: "\(snap.profile.displayName) ended \(self.activeSleepType == .night ? "night sleep" : "a nap")")
+            }
+            activeSleepStart = nil
+            activeSleepType = nil
+            activeSleepId = nil
+            apply(DemoStore.shared.snapshot)
+            persistRuntimeContext()
+            await refreshLiveActivity()
+            return
+        }
+        await run {
+            guard let token = session?.accessToken else { throw APIError.message("Sign in first") }
+            var row: [String: Any] = [
+                "ended_at": ISO8601.string(ended),
+                "duration_minutes": minutes,
+                "notes": notes,
+            ]
+            if let location { row["location"] = location.rawValue }
+            if let quality { row["quality"] = quality.rawValue }
+            if let id = activeSleepId {
+                try await SupabaseAPI.shared.updateSleep(token: token, id: id, sleep: row)
+            } else if let familyId, let baby {
+                row["started_at"] = ISO8601.string(start)
+                row["sleep_type"] = (activeSleepType ?? .nap).rawValue
+                _ = try await SupabaseAPI.shared.insertSleep(token: token, familyId: familyId, babyId: baby.id, sleep: row)
+            }
+            activeSleepStart = nil
+            activeSleepType = nil
+            activeSleepId = nil
+            persistRuntimeContext()
+            try await loadFamily()
+        }
+        await refreshLiveActivity()
+    }
+
+    func saveSleep(
+        startedAt: Date,
+        endedAt: Date,
+        type: SleepType,
+        location: SleepLocation?,
+        quality: SleepQuality?,
+        notes: String,
+        id: UUID? = nil
+    ) async {
+        let minutes = max(0, Int(endedAt.timeIntervalSince(startedAt) / 60.0))
+        if isDemo {
+            DemoStore.shared.apply { snap in
+                let log = SleepLog(
+                    id: id ?? UUID(), familyId: snap.family.id, babyId: snap.baby.id, loggedBy: snap.profile.id,
+                    startedAt: startedAt, endedAt: endedAt, durationMinutes: minutes, sleepType: type,
+                    location: location, quality: quality, notes: notes, createdAt: Date()
+                )
+                if let id, let i = snap.sleeps.firstIndex(where: { $0.id == id }) { snap.sleeps[i] = log }
+                else { snap.sleeps.insert(log, at: 0) }
+                self.pushEvent(&snap, kind: "sleep_logged", summary: "\(snap.profile.displayName) logged \(type == .night ? "night sleep" : "a nap")")
+            }
+            apply(DemoStore.shared.snapshot)
+            await refreshLiveActivity()
+            return
+        }
+        await run {
+            guard let token = session?.accessToken, let familyId, let baby else { throw APIError.message("Family not loaded") }
+            var row: [String: Any] = [
+                "started_at": ISO8601.string(startedAt),
+                "ended_at": ISO8601.string(endedAt),
+                "duration_minutes": minutes,
+                "sleep_type": type.rawValue,
+                "notes": notes,
+            ]
+            if let location { row["location"] = location.rawValue }
+            if let quality { row["quality"] = quality.rawValue }
+            if let id { try await SupabaseAPI.shared.updateSleep(token: token, id: id, sleep: row) }
+            else { _ = try await SupabaseAPI.shared.insertSleep(token: token, familyId: familyId, babyId: baby.id, sleep: row) }
+            try await loadFamily()
+        }
+    }
+
+    func deleteSleep(_ id: UUID) async {
+        if isDemo {
+            DemoStore.shared.apply { $0.sleeps.removeAll { $0.id == id } }
+            apply(DemoStore.shared.snapshot)
+            if activeSleepId == id {
+                activeSleepStart = nil
+                activeSleepType = nil
+                activeSleepId = nil
+                persistRuntimeContext()
+            }
+            await refreshLiveActivity()
+            return
+        }
+        await run {
+            guard let token = session?.accessToken else { return }
+            try await SupabaseAPI.shared.deleteSleep(token: token, id: id)
+            if activeSleepId == id {
+                activeSleepStart = nil
+                activeSleepType = nil
+                activeSleepId = nil
+                persistRuntimeContext()
+            }
+            try await loadFamily()
+        }
+    }
+
     func setObservation(skillId: String, status: ObservationStatus, notes: String, observedOn: String?) async {
         if isDemo {
             DemoStore.shared.apply { snap in
@@ -608,6 +897,17 @@ final class AppStore: ObservableObject {
         feeds = snap.feeds
         diapers = snap.diapers
         pumps = snap.pumps
+        solids = snap.solids
+        sleeps = snap.sleeps
+        if let remote = SleepMath.activeSleep(snap.sleeps) {
+            activeSleepStart = remote.startedAt
+            activeSleepType = remote.sleepType
+            activeSleepId = remote.id
+        } else if isDemo {
+            activeSleepStart = nil
+            activeSleepType = nil
+            activeSleepId = nil
+        }
         observations = snap.observations
         activityCompletions = snap.activityCompletions
         lessonCompletions = snap.lessonCompletions
@@ -626,6 +926,8 @@ final class AppStore: ObservableObject {
         feeds = []
         diapers = []
         pumps = []
+        solids = []
+        sleeps = []
         observations = []
         activityCompletions = []
         lessonCompletions = []
@@ -635,8 +937,12 @@ final class AppStore: ObservableObject {
         activePumpStart = nil
         activeFeedStart = nil
         activeFeedType = nil
+        activeSleepStart = nil
+        activeSleepType = nil
+        activeSleepId = nil
         TrackerRuntimeStore.persistContext(familyId: nil, babyId: nil, babyName: "Baby", userId: nil)
         TrackerRuntimeStore.persistActiveFeed(start: nil, type: nil)
+        TrackerRuntimeStore.persistActiveSleep(start: nil, type: nil, id: nil)
     }
 
     private func pushEvent(_ snap: inout FamilySnapshot, kind: String, summary: String) {
@@ -667,6 +973,8 @@ final class AppStore: ObservableObject {
         async let feedsTask = SupabaseAPI.shared.feeds(token: token, familyId: familyId)
         async let diapersTask = SupabaseAPI.shared.diapers(token: token, familyId: familyId)
         async let pumpsTask = SupabaseAPI.shared.pumps(token: token, familyId: familyId)
+        async let solidsTask = SupabaseAPI.shared.solids(token: token, familyId: familyId)
+        async let sleepsTask = SupabaseAPI.shared.sleeps(token: token, familyId: familyId)
         async let obsTask = SupabaseAPI.shared.observations(token: token, familyId: familyId)
         async let actsTask = SupabaseAPI.shared.activityCompletions(token: token, familyId: familyId)
         async let lessonsTask = SupabaseAPI.shared.lessonCompletions(token: token, familyId: familyId)
@@ -680,6 +988,17 @@ final class AppStore: ObservableObject {
         feeds = try await feedsTask
         diapers = try await diapersTask
         pumps = try await pumpsTask
+        solids = try await solidsTask
+        sleeps = try await sleepsTask
+        if let remote = SleepMath.activeSleep(sleeps) {
+            activeSleepStart = remote.startedAt
+            activeSleepType = remote.sleepType
+            activeSleepId = remote.id
+        } else {
+            activeSleepStart = nil
+            activeSleepType = nil
+            activeSleepId = nil
+        }
         var obs = try await obsTask
         var acts = try await actsTask
         var lessons = try await lessonsTask
@@ -711,7 +1030,9 @@ final class AppStore: ObservableObject {
             lastFeed: lastFeed,
             unit: unit,
             activeStart: activeFeedStart,
-            activeLabel: activeFeedType?.label
+            activeLabel: activeFeedType?.label,
+            activeSleepStart: activeSleepStart,
+            activeSleepLabel: activeSleepType?.label
         )
     }
 
