@@ -6,6 +6,8 @@ Live Activities on the Lock Screen and Dynamic Island show **time since last fee
 
 Preset pills on the Live Activity (`+60 mL` / `+90 mL` / `+120 mL`, or `+2 oz` / `+3 oz` / `+4 oz`) log a bottle immediately. A **BM / Formula** pill switches milk type, and **Nurse / Stop feed** starts or saves a nursing timer. Customize the three or four presets and default milk type in Tracker or Family → **Siri & Live Activity Presets**.
 
+In the app, breast-milk bottles, formula bottles, and pump left/right/total volumes use a slider (0–300 mL in 5 mL steps, or 0–10 oz in 0.5 oz steps) plus the same quick-tap presets. Tapping a preset snaps the slider and highlights that pill.
+
 Siri and the Shortcuts app can log without opening Little Bean, for example “Hey Siri, log a feed in Little Bean”, “log breastmilk in Little Bean”, “start a right feed in Little Bean”, “finish feed in Little Bean”, “log a wet diaper in Little Bean”, and “log a pump session in Little Bean”. If a phrase leaves out amount, milk type, side, or unit, Siri asks a follow-up. App Intents need no Siri entitlement.
 
 The app is universal (`TARGETED_DEVICE_FAMILY = 1,2`), supports portrait and landscape, and adapts with size classes so iPhone Duo’s unfolded inner display opens edge-to-edge.

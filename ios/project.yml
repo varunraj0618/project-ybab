@@ -64,6 +64,7 @@ targets:
       - path: YBAB/AdaptiveLayout.swift
       - path: Shared/TrackerCore.swift
       - path: Shared/FeedPresetStore.swift
+      - path: Shared/VolumeEntryMath.swift
       - path: Shared/FeedIntentNormalizer.swift
       - path: Shared/PendingLogQueue.swift
       - path: YBAB/Resources/content.json

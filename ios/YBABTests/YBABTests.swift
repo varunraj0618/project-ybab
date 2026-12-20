@@ -26,6 +26,59 @@ final class YBABTests: XCTestCase {
         XCTAssertEqual(TrackerMath.compactQuantity(TrackerMath.millilitres(from: 3, unit: .oz), unit: .oz), "3 oz")
     }
 
+    func testVolumeSnappingUnitConversionAndPresetSelection() {
+        XCTAssertEqual(VolumeEntryMath.snap(92, unit: .ml), 90)
+        XCTAssertEqual(VolumeEntryMath.snap(93, unit: .ml), 95)
+        XCTAssertEqual(VolumeEntryMath.snap(3.2, unit: .oz), 3.0)
+        XCTAssertEqual(VolumeEntryMath.snap(3.3, unit: .oz), 3.5)
+        XCTAssertEqual(VolumeEntryMath.normalize(-10, unit: .ml), 0)
+        XCTAssertEqual(VolumeEntryMath.normalize(340, unit: .ml), 300)
+        XCTAssertEqual(VolumeEntryMath.normalize(12, unit: .oz), 10)
+        XCTAssertEqual(VolumeEntryMath.sliderRange(unit: .ml), 0...300)
+        XCTAssertEqual(VolumeEntryMath.sliderRange(unit: .oz), 0...10)
+        XCTAssertEqual(VolumeEntryMath.step(for: .ml), 5)
+        XCTAssertEqual(VolumeEntryMath.step(for: .oz), 0.5)
+
+        XCTAssertEqual(VolumeEntryMath.convertDisplay(90, from: .ml, to: .oz), 3.0)
+        XCTAssertEqual(VolumeEntryMath.convertDisplay(3, from: .oz, to: .ml), 90)
+        XCTAssertEqual(VolumeEntryMath.displayAmount(fromMl: 90, unit: .oz), 3.0)
+        XCTAssertEqual(VolumeEntryMath.millilitres(fromDisplay: 3, unit: .oz), TrackerMath.millilitres(from: 3, unit: .oz), accuracy: 0.001)
+
+        XCTAssertEqual(VolumeEntryMath.nudge(90, steps: 1, unit: .ml), 95)
+        XCTAssertEqual(VolumeEntryMath.nudge(3, steps: -1, unit: .oz), 2.5)
+        XCTAssertEqual(VolumeEntryMath.nudge(0, steps: -1, unit: .ml), 0)
+        XCTAssertEqual(VolumeEntryMath.nudge(300, steps: 1, unit: .ml), 300)
+
+        let mlPresets = [60.0, 90.0, 120.0]
+        XCTAssertEqual(VolumeEntryMath.matchingPreset(amount: 90, presets: mlPresets, unit: .ml), 90)
+        XCTAssertNil(VolumeEntryMath.matchingPreset(amount: 95, presets: mlPresets, unit: .ml))
+        XCTAssertTrue(VolumeEntryMath.isPresetActive(90, amount: 90, presets: mlPresets, unit: .ml))
+        XCTAssertFalse(VolumeEntryMath.isPresetActive(60, amount: 90, presets: mlPresets, unit: .ml))
+        XCTAssertEqual(VolumeEntryMath.applyingPreset(120, unit: .ml, presets: mlPresets), 120)
+
+        let ozPresets = [2.0, 3.0, 4.0]
+        XCTAssertEqual(VolumeEntryMath.matchingPreset(amount: 3.0, presets: ozPresets, unit: .oz), 3.0)
+        XCTAssertEqual(VolumeEntryMath.primaryReadout(90, unit: .ml), "90 mL")
+        XCTAssertEqual(VolumeEntryMath.primaryReadout(3, unit: .oz), "3 oz")
+        XCTAssertEqual(VolumeEntryMath.primaryReadout(2.5, unit: .oz), "2.5 oz")
+        XCTAssertTrue(VolumeEntryMath.secondaryReadout(90, unit: .ml).contains("oz"))
+        XCTAssertTrue(VolumeEntryMath.secondaryReadout(3, unit: .oz).contains("mL"))
+
+        XCTAssertEqual(VolumeEntryMath.sliderMax(unit: .ml, presets: [60, 90, 120, 360]), 360)
+        XCTAssertEqual(VolumeEntryMath.displayAmount(fromMl: 450, unit: .ml), 450)
+        XCTAssertEqual(VolumeEntryMath.sliderMax(unit: .ml, current: 450), 450)
+
+        let suite = "ybab.tests.volume.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        XCTAssertEqual(VolumeEntryMath.configuredPresets(unit: .ml, defaults: defaults), [60, 90, 120])
+        XCTAssertEqual(VolumeEntryMath.configuredPresets(unit: .oz, defaults: defaults), [2, 3, 4])
+        FeedPresetStore.saveDisplayAmounts([70, 100, 130, 150], unit: .ml, defaults: defaults)
+        XCTAssertEqual(VolumeEntryMath.configuredPresets(unit: .ml, defaults: defaults), [70, 100, 130, 150])
+        XCTAssertEqual(VolumeEntryMath.matchingPreset(amount: 150, presets: VolumeEntryMath.configuredPresets(unit: .ml, defaults: defaults), unit: .ml), 150)
+        defaults.removePersistentDomain(forName: suite)
+    }
+
     func testFeedPresetDefaultsPersistenceAndConversion() {
         let suite = "ybab.tests.presets.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
