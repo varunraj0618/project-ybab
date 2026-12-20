@@ -4,7 +4,7 @@
 
 **Little Bean** is the user-facing name of Project YBAB, a private family companion for two parents. This repository is the **native SwiftUI iOS app** plus the Supabase schema that stores family data. There is no web frontend.
 
-- **Tracker** — nursing L/R, breast-milk and formula bottles, pump sessions, diapers, Lock Screen and Dynamic Island Live Activities with preset bottle buttons, plus Siri and Shortcuts
+- **Tracker** — nursing L/R, breast-milk and formula bottles, pump sessions, diapers, Lock Screen and Dynamic Island Live Activities with preset bottle buttons, plus Siri and Shortcuts. Bottle and pump volume use a unit-aware slider with quick-tap presets.
 - **Reports** — Day | Week | List | Summary with a 7-day calendar strip and hourly timeline
 - **Develop** — 52-week curriculum (weeks 1–20 published), activities, parenting lessons, skills observations, play studio, health guides
 - **Journal** — Magic Memories with create, edit, delete, and optional private photos

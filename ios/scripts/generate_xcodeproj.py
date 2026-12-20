@@ -64,6 +64,7 @@ test_support = [
     ROOT / "YBAB" / "AdaptiveLayout.swift",
     ROOT / "Shared" / "TrackerCore.swift",
     ROOT / "Shared" / "FeedPresetStore.swift",
+    ROOT / "Shared" / "VolumeEntryMath.swift",
     ROOT / "Shared" / "FeedIntentNormalizer.swift",
     ROOT / "Shared" / "PendingLogQueue.swift",
 ]

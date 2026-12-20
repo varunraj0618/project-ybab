@@ -260,22 +260,38 @@ struct BottleSheet: View {
     @EnvironmentObject var store: AppStore
     @Environment(\.dismiss) var dismiss
     let type: FeedType
-    @State private var amount = ""
+    @State private var amountMl = 0.0
+
+    private var presets: [Double] { VolumeEntryMath.configuredPresets(unit: store.unit) }
+
     var body: some View {
         NavigationStack {
-            Form {
-                TextField(store.unit == .oz ? "Ounces" : "Millilitres", text: $amount).keyboardType(.decimalPad)
-                Button("Save") {
-                    let n = Double(amount) ?? 0
-                    let ml = store.unit == .oz ? n * TrackerMath.mlPerOz : n
-                    Task {
-                        await store.saveFeed(type: type, startedAt: Date(), endedAt: nil, quantityMl: ml, notes: "")
-                        dismiss()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("Choose a preset or slide to the bottle amount.")
+                        .font(.subheadline)
+                        .foregroundStyle(YBABTheme.mist)
+                    MilkVolumePicker(amountMl: $amountMl, unit: store.unit, tint: YBABTheme.bottle, presets: presets)
+                    Button("Save") {
+                        Task {
+                            await store.saveFeed(type: type, startedAt: Date(), endedAt: nil, quantityMl: amountMl, notes: "")
+                            dismiss()
+                        }
                     }
+                    .buttonStyle(PrimaryButton())
+                    .disabled(amountMl <= 0)
+                }
+                .padding()
+            }
+            .ybabScreen()
+            .navigationTitle(type.label)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
                 }
             }
-            .navigationTitle(type.label)
         }
+        .presentationDetents([.large])
     }
 }
 
@@ -297,38 +313,112 @@ struct DiaperSheet: View {
     }
 }
 
+private enum PumpVolumeField: String, CaseIterable, Identifiable {
+    case total, left, right
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .total: return "Total"
+        case .left: return "Left"
+        case .right: return "Right"
+        }
+    }
+}
+
 struct PumpSheet: View {
     @EnvironmentObject var store: AppStore
     @Environment(\.dismiss) var dismiss
-    @State private var left = ""
-    @State private var right = ""
-    @State private var total = ""
+    @State private var field: PumpVolumeField = .total
+    @State private var leftMl = 0.0
+    @State private var rightMl = 0.0
+    @State private var totalMl = 0.0
     @State private var notes = ""
+
+    private var presets: [Double] { VolumeEntryMath.configuredPresets(unit: store.unit) }
+    private var canSave: Bool { leftMl > 0 || rightMl > 0 || totalMl > 0 }
+
     var body: some View {
         NavigationStack {
-            Form {
-                TextField(store.unit == .oz ? "Left oz" : "Left mL", text: $left).keyboardType(.decimalPad)
-                TextField(store.unit == .oz ? "Right oz" : "Right mL", text: $right).keyboardType(.decimalPad)
-                TextField(store.unit == .oz ? "Total oz" : "Total mL", text: $total).keyboardType(.decimalPad)
-                TextField("Notes (optional)", text: $notes)
-                Button("Save") {
-                    let leftMl = ml(left)
-                    let rightMl = ml(right)
-                    let totalMl = ml(total) ?? ((leftMl ?? 0) + (rightMl ?? 0) == 0 ? nil : (leftMl ?? 0) + (rightMl ?? 0))
-                    let start = store.activePumpStart ?? Date()
-                    Task {
-                        await store.savePump(startedAt: start, endedAt: Date(), leftMl: leftMl, rightMl: rightMl, totalMl: totalMl, notes: notes)
-                        dismiss()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("Set left, right, or total with a preset or the slider.")
+                        .font(.subheadline)
+                        .foregroundStyle(YBABTheme.mist)
+                    pumpSummary
+                    Picker("Volume", selection: $field) {
+                        ForEach(PumpVolumeField.allCases) { item in
+                            Text(item.label).tag(item)
+                        }
                     }
+                    .pickerStyle(.segmented)
+                    MilkVolumePicker(amountMl: selectedAmount, unit: store.unit, tint: YBABTheme.pump, presets: presets)
+                    TextField("Notes (optional)", text: $notes)
+                        .padding(12)
+                        .foregroundStyle(YBABTheme.ivory)
+                        .liquidGlassCard(radius: 16)
+                    Button("Save") {
+                        let start = store.activePumpStart ?? Date()
+                        let resolvedTotal = totalMl > 0 ? totalMl : ((leftMl + rightMl) == 0 ? nil : leftMl + rightMl)
+                        Task {
+                            await store.savePump(
+                                startedAt: start,
+                                endedAt: Date(),
+                                leftMl: leftMl > 0 ? leftMl : nil,
+                                rightMl: rightMl > 0 ? rightMl : nil,
+                                totalMl: resolvedTotal,
+                                notes: notes
+                            )
+                            dismiss()
+                        }
+                    }
+                    .buttonStyle(PrimaryButton())
+                    .disabled(!canSave)
+                }
+                .padding()
+            }
+            .ybabScreen()
+            .navigationTitle("Log pump")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
                 }
             }
-            .navigationTitle("Log pump")
+        }
+        .presentationDetents([.large])
+        .onChange(of: leftMl) { _, _ in syncTotalFromSides() }
+        .onChange(of: rightMl) { _, _ in syncTotalFromSides() }
+    }
+
+    private var selectedAmount: Binding<Double> {
+        switch field {
+        case .total: return $totalMl
+        case .left: return $leftMl
+        case .right: return $rightMl
         }
     }
 
-    private func ml(_ raw: String) -> Double? {
-        guard let n = Double(raw), n >= 0 else { return nil }
-        return store.unit == .oz ? n * TrackerMath.mlPerOz : n
+    private var pumpSummary: some View {
+        HStack(spacing: 8) {
+            summaryChip("Left", leftMl)
+            summaryChip("Right", rightMl)
+            summaryChip("Total", totalMl)
+        }
+        .liquidGlassCard(tint: YBABTheme.pump)
+    }
+
+    private func summaryChip(_ title: String, _ ml: Double) -> some View {
+        VStack(spacing: 4) {
+            Text(title).font(.caption).foregroundStyle(YBABTheme.mist)
+            Text(TrackerMath.displayQuantity(ml, unit: store.unit))
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(YBABTheme.ivory)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func syncTotalFromSides() {
+        guard field != .total else { return }
+        totalMl = leftMl + rightMl
     }
 }
 
