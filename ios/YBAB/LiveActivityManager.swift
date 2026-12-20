@@ -23,7 +23,7 @@ final class LiveActivityManager: ObservableObject {
         return false
     }
 
-    func sync(babyName: String, lastFeed: FeedLog?, unit: VolumeUnit, activeStart: Date?, activeLabel: String?) async {
+    func sync(babyName: String, lastFeed: FeedLog?, unit: VolumeUnit, activeStart: Date?, activeLabel: String?, activeSleepStart: Date? = nil, activeSleepLabel: String? = nil) async {
         guard enabled else {
             await endAll()
             return
@@ -44,12 +44,14 @@ final class LiveActivityManager: ObservableObject {
             lastFeedDetail: lastFeed.map { TrackerMath.detail(for: $0, unit: unit) } ?? "No feeds yet",
             activeStart: activeStart,
             activeLabel: activeLabel,
-            confirmation: ""
+            confirmation: "",
+            activeSleepStart: activeSleepStart,
+            activeSleepLabel: activeSleepLabel
         )
         let attributes = BabyFeedActivityAttributes(babyName: babyName)
         if let current = Activity<BabyFeedActivityAttributes>.activities.first {
             await current.update(ActivityContent(state: state, staleDate: nil))
-        } else if lastFeed != nil || activeStart != nil {
+        } else if lastFeed != nil || activeStart != nil || activeSleepStart != nil {
             do {
                 _ = try Activity.request(attributes: attributes, content: ActivityContent(state: state, staleDate: nil), pushType: nil)
             } catch {

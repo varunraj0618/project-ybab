@@ -67,6 +67,9 @@ test_support = [
     ROOT / "Shared" / "VolumeEntryMath.swift",
     ROOT / "Shared" / "FeedIntentNormalizer.swift",
     ROOT / "Shared" / "PendingLogQueue.swift",
+    ROOT / "Shared" / "FirstFoodsCatalog.swift",
+    ROOT / "YBAB" / "SolidsCore.swift",
+    ROOT / "YBAB" / "SleepCore.swift",
 ]
 
 file_ids = {}

@@ -83,6 +83,132 @@ struct DiaperLog: Codable, Identifiable, Hashable {
     }
 }
 
+struct SolidLog: Codable, Identifiable, Hashable {
+    var id: UUID
+    var familyId: UUID
+    var babyId: UUID
+    var loggedBy: UUID?
+    var loggedAt: Date
+    var foodName: String
+    var foodCategory: FoodCategory
+    var preparation: SolidPreparation
+    var portion: SolidPortion
+    var preference: SolidPreference
+    var allergens: [TopAllergen]
+    var reaction: SolidReaction
+    var reactionNotes: String
+    var notes: String
+    var createdAt: Date?
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case familyId = "family_id"
+        case babyId = "baby_id"
+        case loggedBy = "logged_by"
+        case loggedAt = "logged_at"
+        case foodName = "food_name"
+        case foodCategory = "food_category"
+        case preparation
+        case portion
+        case preference
+        case allergens
+        case reaction
+        case reactionNotes = "reaction_notes"
+        case notes
+        case createdAt = "created_at"
+    }
+
+    init(
+        id: UUID,
+        familyId: UUID,
+        babyId: UUID,
+        loggedBy: UUID?,
+        loggedAt: Date,
+        foodName: String,
+        foodCategory: FoodCategory,
+        preparation: SolidPreparation,
+        portion: SolidPortion,
+        preference: SolidPreference,
+        allergens: [TopAllergen],
+        reaction: SolidReaction,
+        reactionNotes: String,
+        notes: String,
+        createdAt: Date? = nil
+    ) {
+        self.id = id
+        self.familyId = familyId
+        self.babyId = babyId
+        self.loggedBy = loggedBy
+        self.loggedAt = loggedAt
+        self.foodName = foodName
+        self.foodCategory = foodCategory
+        self.preparation = preparation
+        self.portion = portion
+        self.preference = preference
+        self.allergens = allergens
+        self.reaction = reaction
+        self.reactionNotes = reactionNotes
+        self.notes = notes
+        self.createdAt = createdAt
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        familyId = try c.decode(UUID.self, forKey: .familyId)
+        babyId = try c.decode(UUID.self, forKey: .babyId)
+        loggedBy = try c.decodeIfPresent(UUID.self, forKey: .loggedBy)
+        loggedAt = try c.decode(Date.self, forKey: .loggedAt)
+        foodName = try c.decode(String.self, forKey: .foodName)
+        foodCategory = try c.decode(FoodCategory.self, forKey: .foodCategory)
+        preparation = try c.decode(SolidPreparation.self, forKey: .preparation)
+        portion = try c.decode(SolidPortion.self, forKey: .portion)
+        preference = try c.decode(SolidPreference.self, forKey: .preference)
+        let rawAllergens = try c.decodeIfPresent([String].self, forKey: .allergens) ?? []
+        allergens = rawAllergens.compactMap(TopAllergen.init(rawValue:))
+        reaction = try c.decodeIfPresent(SolidReaction.self, forKey: .reaction) ?? .none
+        reactionNotes = try c.decodeIfPresent(String.self, forKey: .reactionNotes) ?? ""
+        notes = try c.decodeIfPresent(String.self, forKey: .notes) ?? ""
+        createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt)
+    }
+}
+
+struct SleepLog: Codable, Identifiable, Hashable {
+    var id: UUID
+    var familyId: UUID
+    var babyId: UUID
+    var loggedBy: UUID?
+    var startedAt: Date
+    var endedAt: Date?
+    var durationMinutes: Int?
+    var sleepType: SleepType
+    var location: SleepLocation?
+    var quality: SleepQuality?
+    var notes: String
+    var createdAt: Date?
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case familyId = "family_id"
+        case babyId = "baby_id"
+        case loggedBy = "logged_by"
+        case startedAt = "started_at"
+        case endedAt = "ended_at"
+        case durationMinutes = "duration_minutes"
+        case sleepType = "sleep_type"
+        case location
+        case quality
+        case notes
+        case createdAt = "created_at"
+    }
+
+    var isActive: Bool { endedAt == nil }
+
+    var resolvedDurationMinutes: Int {
+        SleepMath.durationMinutes(startedAt: startedAt, endedAt: endedAt, stored: durationMinutes)
+    }
+}
+
 struct FamilyMembership: Codable {
     var familyId: UUID
     enum CodingKeys: String, CodingKey { case familyId = "family_id" }

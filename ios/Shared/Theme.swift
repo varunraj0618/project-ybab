@@ -14,4 +14,6 @@ enum YBABTheme {
     static let pump = Color(red: 183 / 255, green: 148 / 255, blue: 246 / 255)
     static let bottle = Color(red: 240 / 255, green: 161 / 255, blue: 90 / 255)
     static let diaper = Color(red: 240 / 255, green: 211 / 255, blue: 106 / 255)
+    static let sleep = Color(red: 99 / 255, green: 122 / 255, blue: 232 / 255)
+    static let solids = Color(red: 52 / 255, green: 196 / 255, blue: 168 / 255)
 }

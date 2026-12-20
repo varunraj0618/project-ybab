@@ -197,6 +197,64 @@ struct LogDiaperIntent: AppIntent {
     }
 }
 
+enum SleepKindAppEnum: String, AppEnum {
+    case nap, night
+
+    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Sleep type")
+    static var caseDisplayRepresentations: [SleepKindAppEnum: DisplayRepresentation] = [
+        .nap: DisplayRepresentation(title: "Nap", synonyms: ["nap"]),
+        .night: DisplayRepresentation(title: "Night sleep", synonyms: ["night", "night sleep"]),
+    ]
+}
+
+struct StartSleepIntent: AppIntent {
+    static var title: LocalizedStringResource = "Start sleep"
+    static var description = IntentDescription("Starts a nap or night sleep timer in Little Bean.")
+    static var openAppWhenRun = false
+
+    @Parameter(title: "Sleep type")
+    var sleepType: SleepKindAppEnum?
+
+    init() {}
+
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let result = await IntentLogService.startSleep(typeRaw: sleepType?.rawValue ?? "nap")
+        return .result(dialog: IntentDialog(stringLiteral: result.dialog))
+    }
+}
+
+struct EndSleepIntent: AppIntent {
+    static var title: LocalizedStringResource = "End sleep"
+    static var description = IntentDescription("Stops the active sleep timer and logs the sleep in Little Bean.")
+    static var openAppWhenRun = false
+
+    init() {}
+
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let result = await IntentLogService.endSleep()
+        return .result(dialog: IntentDialog(stringLiteral: result.dialog))
+    }
+}
+
+struct LogSolidFoodIntent: AppIntent {
+    static var title: LocalizedStringResource = "Log a solid meal"
+    static var description = IntentDescription("Logs a first food or solid meal in Little Bean.")
+    static var openAppWhenRun = false
+
+    @Parameter(title: "Food")
+    var foodName: String?
+
+    @Parameter(title: "Notes")
+    var notes: String?
+
+    init() {}
+
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let result = await IntentLogService.logSolid(foodName: foodName ?? "", notes: notes ?? "")
+        return .result(dialog: IntentDialog(stringLiteral: result.dialog))
+    }
+}
+
 struct LogPumpIntent: AppIntent {
     static var title: LocalizedStringResource = "Log a pump session"
     static var openAppWhenRun = false

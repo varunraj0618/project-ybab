@@ -1,7 +1,7 @@
 import Foundation
 
 enum PendingLogKind: String, Codable {
-    case feed, diaper, pump
+    case feed, diaper, pump, solid, sleep
 }
 
 struct PendingTrackerLog: Codable, Identifiable, Equatable {
@@ -20,6 +20,20 @@ struct PendingTrackerLog: Codable, Identifiable, Equatable {
     var totalMl: Double?
     var notes: String
     var uploaded: Bool
+    var foodName: String? = nil
+    var foodCategory: String? = nil
+    var preparation: String? = nil
+    var portion: String? = nil
+    var preference: String? = nil
+    var allergens: [String]? = nil
+    var reaction: String? = nil
+    var reactionNotes: String? = nil
+    var loggedAt: Date? = nil
+    var sleepType: String? = nil
+    var location: String? = nil
+    var quality: String? = nil
+    var sleepLogId: UUID? = nil
+    var durationMinutes: Int? = nil
 
     static func feed(
         type: FeedType,
@@ -95,6 +109,82 @@ struct PendingTrackerLog: Codable, Identifiable, Equatable {
             uploaded: uploaded
         )
     }
+
+    static func solid(
+        foodName: String,
+        category: String,
+        preparation: String,
+        portion: String,
+        preference: String,
+        allergens: [String],
+        reaction: String,
+        reactionNotes: String,
+        loggedAt: Date,
+        notes: String,
+        uploaded: Bool = false
+    ) -> PendingTrackerLog {
+        PendingTrackerLog(
+            id: UUID(),
+            kind: .solid,
+            createdAt: Date(),
+            feedType: nil,
+            quantityMl: nil,
+            startedAt: nil,
+            endedAt: nil,
+            durationSeconds: nil,
+            diaperType: nil,
+            changedAt: nil,
+            leftMl: nil,
+            rightMl: nil,
+            totalMl: nil,
+            notes: notes,
+            uploaded: uploaded,
+            foodName: foodName,
+            foodCategory: category,
+            preparation: preparation,
+            portion: portion,
+            preference: preference,
+            allergens: allergens,
+            reaction: reaction,
+            reactionNotes: reactionNotes,
+            loggedAt: loggedAt
+        )
+    }
+
+    static func sleep(
+        startedAt: Date,
+        endedAt: Date?,
+        sleepType: String,
+        location: String?,
+        quality: String?,
+        notes: String,
+        sleepLogId: UUID? = nil,
+        uploaded: Bool = false
+    ) -> PendingTrackerLog {
+        let rowId = sleepLogId ?? UUID()
+        return PendingTrackerLog(
+            id: rowId,
+            kind: .sleep,
+            createdAt: Date(),
+            feedType: nil,
+            quantityMl: nil,
+            startedAt: startedAt,
+            endedAt: endedAt,
+            durationSeconds: endedAt.map { Int($0.timeIntervalSince(startedAt)) },
+            diaperType: nil,
+            changedAt: nil,
+            leftMl: nil,
+            rightMl: nil,
+            totalMl: nil,
+            notes: notes,
+            uploaded: uploaded,
+            sleepType: sleepType,
+            location: location,
+            quality: quality,
+            sleepLogId: rowId,
+            durationMinutes: endedAt.map { max(0, Int($0.timeIntervalSince(startedAt) / 60.0)) }
+        )
+    }
 }
 
 enum PendingLogQueue {
@@ -147,6 +237,9 @@ enum TrackerRuntimeStore {
     static let sessionKey = "ybab.ios.session"
     static let activeFeedStartKey = "ybab.runtime.activeFeedStart"
     static let activeFeedTypeKey = "ybab.runtime.activeFeedType"
+    static let activeSleepStartKey = "ybab.runtime.activeSleepStart"
+    static let activeSleepTypeKey = "ybab.runtime.activeSleepType"
+    static let activeSleepIdKey = "ybab.runtime.activeSleepId"
     static let lastFeedAtKey = "ybab.runtime.lastFeedAt"
     static let lastFeedTypeKey = "ybab.runtime.lastFeedType"
     static let lastFeedDetailKey = "ybab.runtime.lastFeedDetail"
@@ -182,6 +275,24 @@ enum TrackerRuntimeStore {
         let interval = defaults.double(forKey: activeFeedStartKey)
         guard interval > 0, let type = FeedType(rawValue: defaults.string(forKey: activeFeedTypeKey) ?? "") else { return nil }
         return (Date(timeIntervalSince1970: interval), type)
+    }
+
+    static func persistActiveSleep(start: Date?, type: String?, id: UUID?, defaults: UserDefaults = .standard) {
+        if let start, let type {
+            defaults.set(start.timeIntervalSince1970, forKey: activeSleepStartKey)
+            defaults.set(type, forKey: activeSleepTypeKey)
+            defaults.set(id?.uuidString, forKey: activeSleepIdKey)
+        } else {
+            defaults.removeObject(forKey: activeSleepStartKey)
+            defaults.removeObject(forKey: activeSleepTypeKey)
+            defaults.removeObject(forKey: activeSleepIdKey)
+        }
+    }
+
+    static func activeSleep(defaults: UserDefaults = .standard) -> (start: Date, type: String, id: UUID?)? {
+        let interval = defaults.double(forKey: activeSleepStartKey)
+        guard interval > 0, let type = defaults.string(forKey: activeSleepTypeKey), !type.isEmpty else { return nil }
+        return (Date(timeIntervalSince1970: interval), type, UUID(uuidString: defaults.string(forKey: activeSleepIdKey) ?? ""))
     }
 
     static func persistLastFeed(at date: Date, type: String, detail: String, confirmation: String, defaults: UserDefaults = .standard) {

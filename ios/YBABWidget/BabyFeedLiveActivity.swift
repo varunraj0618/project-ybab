@@ -13,7 +13,7 @@ struct BabyFeedLiveActivity: Widget {
                     Text(context.state.babyName).font(.headline).foregroundStyle(YBABTheme.ivory)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    timerText(context.state).font(.title3.monospacedDigit()).foregroundStyle(YBABTheme.lavender)
+                    timerText(context.state).font(.title3.monospacedDigit()).foregroundStyle(context.state.isActiveSleep ? YBABTheme.sleep : YBABTheme.lavender)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: 8) {
@@ -27,12 +27,13 @@ struct BabyFeedLiveActivity: Widget {
                     }
                 }
             } compactLeading: {
-                Image(systemName: context.state.isActiveFeed ? "timer" : "drop.fill")
-                    .foregroundStyle(YBABTheme.lavender)
+                Image(systemName: context.state.isActiveSleep ? "moon.zzz.fill" : (context.state.isActiveFeed ? "timer" : "drop.fill"))
+                    .foregroundStyle(context.state.isActiveSleep ? YBABTheme.sleep : YBABTheme.lavender)
             } compactTrailing: {
                 timerText(context.state).font(.caption.monospacedDigit()).foregroundStyle(YBABTheme.ivory)
             } minimal: {
-                Image(systemName: "drop.fill").foregroundStyle(YBABTheme.lavender)
+                Image(systemName: context.state.isActiveSleep ? "moon.zzz.fill" : "drop.fill")
+                    .foregroundStyle(context.state.isActiveSleep ? YBABTheme.sleep : YBABTheme.lavender)
             }
         }
     }
@@ -45,7 +46,7 @@ private struct LockScreenBanner: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(context.state.isActiveFeed ? "Feeding \(context.state.babyName)" : "Since last feed")
+                    Text(context.state.isActiveSleep ? "Sleeping \(context.state.babyName)" : (context.state.isActiveFeed ? "Feeding \(context.state.babyName)" : "Since last feed"))
                         .font(.caption)
                         .foregroundStyle(YBABTheme.mist)
                     timerText(context.state)
@@ -61,7 +62,8 @@ private struct LockScreenBanner: View {
                     }
                 }
                 Spacer()
-                Image(systemName: "moon.stars.fill").foregroundStyle(YBABTheme.honey)
+                Image(systemName: context.state.isActiveSleep ? "moon.zzz.fill" : "moon.stars.fill")
+                    .foregroundStyle(context.state.isActiveSleep ? YBABTheme.sleep : YBABTheme.honey)
             }
             LiveActivityActionRow(state: context.state)
         }
@@ -110,6 +112,28 @@ private struct LiveActivityActionRow: View {
                 }
                 .buttonStyle(.plain)
                 .liquidGlassPill(tint: YBABTheme.mint)
+
+                if state.isActiveSleep {
+                    Button(intent: EndSleepLiveIntent()) {
+                        Text("End sleep")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(YBABTheme.ivory)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                    }
+                    .buttonStyle(.plain)
+                    .liquidGlassPill(tint: YBABTheme.sleep)
+                } else {
+                    Button(intent: StartSleepLiveIntent()) {
+                        Text("Start nap")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(YBABTheme.ivory)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                    }
+                    .buttonStyle(.plain)
+                    .liquidGlassPill(tint: YBABTheme.sleep)
+                }
             }
         }
     }
@@ -117,7 +141,9 @@ private struct LiveActivityActionRow: View {
 
 @ViewBuilder
 private func timerText(_ state: BabyFeedActivityAttributes.ContentState) -> some View {
-    if state.isActiveFeed, let start = state.activeFeedStartedAt {
+    if state.isActiveSleep, let start = state.activeSleepStartedAt {
+        Text(start, style: .timer)
+    } else if state.isActiveFeed, let start = state.activeFeedStartedAt {
         Text(start, style: .timer)
     } else if let last = state.lastFeedDate {
         Text(last, style: .timer)
@@ -127,6 +153,7 @@ private func timerText(_ state: BabyFeedActivityAttributes.ContentState) -> some
 }
 
 private func subtitle(_ state: BabyFeedActivityAttributes.ContentState) -> String {
+    if state.isActiveSleep { return state.activeSleepLabel.isEmpty ? "Sleep" : state.activeSleepLabel }
     if state.isActiveFeed { return state.activeFeedLabel }
     return "\(state.lastFeedType) · \(state.lastFeedDetail)"
 }

@@ -201,4 +201,147 @@ final class YBABTests: XCTestCase {
         XCTAssertEqual(bundle.week(20)?.chapter, "The Seeker")
         XCTAssertEqual(bundle.week(21)?.status, "planned")
     }
+
+    func testWakeWindowAcrossBabyAges() {
+        XCTAssertEqual(SleepMath.wakeWindow(ageDays: 24, ageMonths: 0).minMinutes, 45)
+        XCTAssertEqual(SleepMath.wakeWindow(ageDays: 24, ageMonths: 0).maxMinutes, 60)
+        XCTAssertEqual(SleepMath.wakeWindow(ageDays: 56, ageMonths: 1).ageLabel, "0–8 weeks")
+        XCTAssertEqual(SleepMath.wakeWindow(ageDays: 70, ageMonths: 2).minMinutes, 60)
+        XCTAssertEqual(SleepMath.wakeWindow(ageDays: 70, ageMonths: 2).maxMinutes, 90)
+        XCTAssertEqual(SleepMath.wakeWindow(ageDays: 140, ageMonths: 4).minMinutes, 90)
+        XCTAssertEqual(SleepMath.wakeWindow(ageDays: 140, ageMonths: 5).maxMinutes, 120)
+        XCTAssertEqual(SleepMath.wakeWindow(ageDays: 200, ageMonths: 6).minMinutes, 120)
+        XCTAssertEqual(SleepMath.wakeWindow(ageDays: 200, ageMonths: 7).maxMinutes, 150)
+        XCTAssertEqual(SleepMath.wakeWindow(ageDays: 270, ageMonths: 9).minMinutes, 150)
+        XCTAssertEqual(SleepMath.wakeWindow(ageDays: 270, ageMonths: 10).maxMinutes, 210)
+        XCTAssertEqual(SleepMath.wakeWindow(ageDays: 360, ageMonths: 12).minMinutes, 180)
+        XCTAssertEqual(SleepMath.wakeWindow(ageDays: 400, ageMonths: 14).maxMinutes, 240)
+        XCTAssertEqual(SleepMath.wakeWindow(ageDays: 480, ageMonths: 16).minMinutes, 240)
+        XCTAssertEqual(SleepMath.wakeWindow(ageDays: 480, ageMonths: 16).maxMinutes, 330)
+
+        let newborn = SleepMath.wakeWindow(dateOfBirth: "2026-11-26", today: AgeMath.parseDate("2026-12-20"))
+        XCTAssertEqual(newborn.minMinutes, 45)
+        XCTAssertEqual(newborn.maxMinutes, 60)
+    }
+
+    func testNapWindowPredictionCopy() {
+        let ended = Date(timeIntervalSince1970: 1_700_000_000)
+        let sleep = SleepLog(
+            id: UUID(), familyId: UUID(), babyId: UUID(), loggedBy: nil,
+            startedAt: ended.addingTimeInterval(-40 * 60), endedAt: ended, durationMinutes: 40,
+            sleepType: .nap, location: .bassinet, quality: .peaceful, notes: "", createdAt: ended
+        )
+        let soon = SleepMath.predictNapWindow(
+            dateOfBirth: "2026-11-26",
+            sleeps: [sleep],
+            now: ended.addingTimeInterval(10 * 60)
+        )
+        XCTAssertTrue(soon.headline.contains("Ideal nap window in"))
+        XCTAssertFalse(soon.isSleeping)
+
+        let ready = SleepMath.predictNapWindow(
+            dateOfBirth: "2026-11-26",
+            sleeps: [sleep],
+            now: ended.addingTimeInterval(50 * 60)
+        )
+        XCTAssertEqual(ready.headline, "Ready for nap now")
+
+        let active = SleepLog(
+            id: UUID(), familyId: UUID(), babyId: UUID(), loggedBy: nil,
+            startedAt: ended, endedAt: nil, durationMinutes: nil,
+            sleepType: .nap, location: nil, quality: nil, notes: "", createdAt: ended
+        )
+        let sleeping = SleepMath.predictNapWindow(dateOfBirth: "2026-11-26", sleeps: [sleep, active], now: ended.addingTimeInterval(5 * 60))
+        XCTAssertEqual(sleeping.headline, "Sleeping now")
+        XCTAssertTrue(sleeping.isSleeping)
+    }
+
+    func testFirstFoodsCatalogAndAllergenExposure() {
+        XCTAssertEqual(FirstFoodsCatalog.count, 100)
+        XCTAssertEqual(Set(FirstFoodsCatalog.foods.map(\.slug)).count, 100)
+        XCTAssertEqual(FirstFoodsCatalog.food(named: "Avocado")?.category, .fruit)
+        XCTAssertEqual(FirstFoodsCatalog.suggestedAllergens(for: "Peanut butter"), [.peanut])
+        XCTAssertEqual(FirstFoodsCatalog.suggestedAllergens(for: "Yogurt"), [.milk])
+        XCTAssertEqual(FirstFoodsCatalog.food(named: "Salmon")?.allergens, [.fish])
+        XCTAssertTrue(FirstFoodsCatalog.search("oat").contains { $0.name == "Oatmeal" })
+        XCTAssertEqual(TopAllergen.allCases.count, 9)
+        XCTAssertTrue(FirstFoodsCatalog.food(named: "Tuna")?.prepGuide(ageMonths: 6).contains("12 months") == true)
+
+        let family = UUID()
+        let baby = UUID()
+        func meal(_ name: String, allergens: [TopAllergen], preference: SolidPreference, reaction: SolidReaction, at: Date) -> SolidLog {
+            SolidLog(
+                id: UUID(), familyId: family, babyId: baby, loggedBy: nil, loggedAt: at,
+                foodName: name, foodCategory: FirstFoodsCatalog.food(named: name)?.category ?? .combo,
+                preparation: .puree, portion: .taste, preference: preference, allergens: allergens,
+                reaction: reaction, reactionNotes: "", notes: "", createdAt: at
+            )
+        }
+        let t0 = Date(timeIntervalSince1970: 1_700_000_000)
+        let logs = [
+            meal("Yogurt", allergens: [.milk], preference: .liked, reaction: .none, at: t0),
+            meal("Yogurt", allergens: [.milk], preference: .loved, reaction: .none, at: t0.addingTimeInterval(3600)),
+            meal("Peanut butter", allergens: [.peanut], preference: .neutral, reaction: .mildRash, at: t0.addingTimeInterval(7200)),
+            meal("Avocado", allergens: [], preference: .loved, reaction: .none, at: t0.addingTimeInterval(8000)),
+        ]
+        XCTAssertEqual(SolidsMath.foodsTriedCount(logs), 3)
+        let exposures = SolidsMath.allergenExposures(logs)
+        XCTAssertEqual(exposures.first { $0.allergen == .milk }?.countLabel, "2nd")
+        XCTAssertEqual(exposures.first { $0.allergen == .peanut }?.countLabel, "1st")
+        XCTAssertEqual(exposures.first { $0.allergen == .peanut }?.reaction, .mildRash)
+        XCTAssertEqual(exposures.first { $0.allergen == .egg }?.countLabel, "0")
+        XCTAssertEqual(SolidsMath.filteredFoods(.loved, logs: logs).map(\.name).sorted(), ["Avocado", "Yogurt"])
+        XCTAssertTrue(SolidsMath.filteredFoods(.allergens, logs: logs).allSatisfy { !$0.allergens.isEmpty })
+        XCTAssertFalse(SolidsMath.filteredFoods(.wantToTry, logs: logs).contains { $0.name == "Avocado" })
+    }
+
+    func testSolidMealPreferenceAndReactionAggregation() {
+        let family = UUID()
+        let baby = UUID()
+        let start = Date(timeIntervalSince1970: 1_700_100_000)
+        let logs = [
+            SolidLog(id: UUID(), familyId: family, babyId: baby, loggedBy: nil, loggedAt: start.addingTimeInterval(-86400), foodName: "Banana", foodCategory: .fruit, preparation: .puree, portion: .taste, preference: .liked, allergens: [], reaction: .none, reactionNotes: "", notes: "", createdAt: start),
+            SolidLog(id: UUID(), familyId: family, babyId: baby, loggedBy: nil, loggedAt: start, foodName: "Banana", foodCategory: .fruit, preparation: .mashed, portion: .fewBites, preference: .loved, allergens: [], reaction: .none, reactionNotes: "", notes: "", createdAt: start),
+            SolidLog(id: UUID(), familyId: family, babyId: baby, loggedBy: nil, loggedAt: start.addingTimeInterval(60), foodName: "Egg", foodCategory: .protein, preparation: .mashed, portion: .taste, preference: .refused, allergens: [.egg], reaction: .hives, reactionNotes: "Watch", notes: "", createdAt: start),
+            SolidLog(id: UUID(), familyId: family, babyId: baby, loggedBy: nil, loggedAt: start.addingTimeInterval(120), foodName: "Pear", foodCategory: .fruit, preparation: .puree, portion: .half, preference: .loved, allergens: [], reaction: .none, reactionNotes: "", notes: "", createdAt: start),
+        ]
+        let day = SolidsMath.summary(logs: logs, newFoodsSince: start)
+        XCTAssertEqual(day.mealsLogged, 3)
+        XCTAssertEqual(day.newFoodsTried, 2)
+        XCTAssertEqual(day.lovedCount, 2)
+        XCTAssertEqual(day.flaggedReactions, 1)
+        XCTAssertTrue(SolidsMath.detail(for: logs[2]).contains("Hives"))
+    }
+
+    func testSleepDurationAndSummary() {
+        let family = UUID()
+        let baby = UUID()
+        let start = Date(timeIntervalSince1970: 1_700_200_000)
+        let nap = SleepLog(
+            id: UUID(), familyId: family, babyId: baby, loggedBy: nil,
+            startedAt: start, endedAt: start.addingTimeInterval(45 * 60), durationMinutes: 45,
+            sleepType: .nap, location: .crib, quality: .peaceful, notes: "", createdAt: start
+        )
+        let night = SleepLog(
+            id: UUID(), familyId: family, babyId: baby, loggedBy: nil,
+            startedAt: start.addingTimeInterval(8 * 3600), endedAt: start.addingTimeInterval(11 * 3600), durationMinutes: nil,
+            sleepType: .night, location: .bassinet, quality: .restless, notes: "", createdAt: start
+        )
+        let active = SleepLog(
+            id: UUID(), familyId: family, babyId: baby, loggedBy: nil,
+            startedAt: start.addingTimeInterval(12 * 3600), endedAt: nil, durationMinutes: nil,
+            sleepType: .nap, location: nil, quality: nil, notes: "", createdAt: start
+        )
+        XCTAssertEqual(SleepMath.durationMinutes(startedAt: night.startedAt, endedAt: night.endedAt, stored: night.durationMinutes), 180)
+        XCTAssertEqual(nap.resolvedDurationMinutes, 45)
+        let summary = SleepMath.summary(logs: [nap, night, active], now: start.addingTimeInterval(13 * 3600))
+        XCTAssertEqual(summary.totalMinutes, 225)
+        XCTAssertEqual(summary.napCount, 1)
+        XCTAssertEqual(summary.nightCount, 1)
+        XCTAssertEqual(summary.longestStretchMinutes, 180)
+        XCTAssertEqual(summary.sessionCount, 2)
+        XCTAssertEqual(SleepMath.formatMinutes(45), "45m")
+        XCTAssertTrue(SleepMath.detail(for: night).contains("Night sleep"))
+        XCTAssertEqual(SleepMath.activeSleep([nap, active])?.id, active.id)
+    }
 }

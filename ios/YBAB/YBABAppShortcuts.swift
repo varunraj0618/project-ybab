@@ -47,5 +47,32 @@ struct YBABAppShortcuts: AppShortcutsProvider {
             shortTitle: "Log pump",
             systemImageName: "drop.circle"
         )
+        AppShortcut(
+            intent: StartSleepIntent(),
+            phrases: [
+                "Start sleep in \(.applicationName)",
+                "Start a \(\.$sleepType) in \(.applicationName)",
+            ],
+            shortTitle: "Start sleep",
+            systemImageName: "moon.zzz.fill"
+        )
+        AppShortcut(
+            intent: EndSleepIntent(),
+            phrases: [
+                "End sleep in \(.applicationName)",
+                "Stop sleep in \(.applicationName)",
+            ],
+            shortTitle: "End sleep",
+            systemImageName: "moon.fill"
+        )
+        AppShortcut(
+            intent: LogSolidFoodIntent(),
+            phrases: [
+                "Log a solid meal in \(.applicationName)",
+                "Log first foods in \(.applicationName)",
+            ],
+            shortTitle: "Log solids",
+            systemImageName: "carrot.fill"
+        )
     }
 }
