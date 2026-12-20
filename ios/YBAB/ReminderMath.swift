@@ -31,7 +31,7 @@ struct ReminderSettings: Codable, Equatable {
 
     func save(defaults: UserDefaults = .standard) {
         if let data = try? JSONEncoder().encode(normalized()) {
-            defaults.set(data, forKey: storageKey)
+            defaults.set(data, forKey: Self.storageKey)
         }
     }
 
