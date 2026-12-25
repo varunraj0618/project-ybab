@@ -1,6 +1,6 @@
-# Little Bean for iPhone (Project YBAB)
+# Little Bean for iPhone
 
-Native SwiftUI app for the Project YBAB family cloud. The Home Screen, Live Activity, and Siri name is **Little Bean**. Internal Xcode targets stay `YBAB`, `YBABWidget`, and `YBABTests`. The app talks only to your Supabase project with the public anon key and the signed-in user’s session.
+Native SwiftUI app for the Little Bean family cloud. The Home Screen, Live Activity, and Siri name is **Little Bean**. Internal Xcode targets stay `YBAB`, `YBABWidget`, and `YBABTests`. The app talks only to your Supabase project with the public anon key and the signed-in user’s session.
 
 Live Activities on the Lock Screen and Dynamic Island show **time since last feed**. The timer uses SwiftUI `Text(date, style: .timer)`, so iOS keeps ticking without push notifications, App Groups, iCloud, or a paid Apple Developer account.
 
@@ -17,7 +17,7 @@ The app is universal (`TARGETED_DEVICE_FAMILY = 1,2`), supports portrait and lan
 ## What you need
 
 - An iPhone on iOS 17 or later (standard or iPhone Duo)
-- The Project YBAB Supabase URL and **anon / publishable** key. Never use the service-role key.
+- The Little Bean Supabase URL and **anon / publishable** key. Never use the service-role key.
 - Either a Mac with Xcode, **or** a sideload tool (SideStore, AltStore, or Sideloadly) and the unsigned `.ipa` from GitHub Actions
 
 Apply every file in `supabase/migrations/` in order before using the app against the live project.

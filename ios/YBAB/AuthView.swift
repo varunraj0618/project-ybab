@@ -15,7 +15,7 @@ struct AuthView: View {
                     Text("Little Bean").font(.caption.weight(.semibold)).foregroundStyle(YBABTheme.mist)
                     Text(isSignup ? "Create your family account" : "Welcome back")
                         .font(.largeTitle.bold()).foregroundStyle(YBABTheme.ivory)
-                    Text("Project YBAB · little moments, big beginnings")
+                    Text("Little moments. Big beginnings.")
                         .font(.footnote).foregroundStyle(YBABTheme.lavender)
                     Text("Sign in with your family email and password. Partners share live data; friends create their own isolated family.")
                         .foregroundStyle(YBABTheme.mist)

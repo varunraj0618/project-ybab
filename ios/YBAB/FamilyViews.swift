@@ -192,7 +192,7 @@ struct FamilyScreen: View {
     private var privacyCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Privacy & terms").font(.headline).foregroundStyle(YBABTheme.ivory)
-            Text("Only the parents in your family can read baby records. Photos stay in a private bucket. There is no advertising or third-party tracking. Little Bean (Project YBAB) is educational only and is not medical advice.")
+            Text("Only the parents in your family can read baby records. Photos stay in a private bucket. There is no advertising or third-party tracking. Little Bean is educational only and is not medical advice.")
                 .font(.caption).foregroundStyle(YBABTheme.mist)
         }
         .liquidGlassCard()
