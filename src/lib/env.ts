@@ -2,7 +2,7 @@
 const url = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() ?? '';
 const anonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim() ?? '';
 
-export const APP_NAME = 'Project YBAB';
+export const APP_NAME = 'Little Bean';
 export const APP_VERSION = '5.0';
 export const APP_EDITION = 'Family Cloud Edition';
 export const APP_TAGLINE = 'Little moments. Big beginnings.';

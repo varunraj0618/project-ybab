@@ -24,7 +24,7 @@ export const EMERGENCY_SIGNS = [
 ];
 
 export const MEDICAL_DISCLAIMER =
-  'Project YBAB provides general educational information only. It is not medical advice, does not diagnose conditions, and cannot rule out illness. Always contact your pediatrician with concerns. In an emergency, call 911 (or your local emergency number).';
+  'Little Bean provides general educational information only. It is not medical advice, does not diagnose conditions, and cannot rule out illness. Always contact your pediatrician with concerns. In an emergency, call 911 (or your local emergency number).';
 
 export const healthGuides: HealthGuide[] = [
   {

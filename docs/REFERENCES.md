@@ -1,6 +1,6 @@
 # References
 
-All educational content in Project YBAB is drawn from the reputable pediatric sources below. Each link was opened and confirmed live on the verification date (some CDC pages block automated checkers but are the official milestone pages). No citations or video links were invented.
+All educational content in Little Bean is drawn from the reputable pediatric sources below. Each link was opened and confirmed live on the verification date (some CDC pages block automated checkers but are the official milestone pages). No citations or video links were invented.
 
 | Title | Publisher | Type | Link | Verified |
 | --- | --- | --- | --- | --- |

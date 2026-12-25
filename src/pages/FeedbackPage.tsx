@@ -27,7 +27,7 @@ export function FeedbackPage() {
 
   if (done) return (
     <div className="page"><PageHeader back="/family" title="Thank you!" />
-      <GlassCard className="text-center"><p className="body">Your feedback helps shape YBAB for every family in the beta.</p>
+      <GlassCard className="text-center"><p className="body">Your feedback helps shape Little Bean for every family in the beta.</p>
         <button className="btn-primary mt-4 w-full" onClick={() => { setDone(false); setFeedback(''); setBug(''); setRating(0); setFile(null); }}>Send more feedback</button></GlassCard>
     </div>
   );

@@ -20,7 +20,7 @@ export function WelcomePage() {
       <div className="ambient" aria-hidden />
       <div className="page flex min-h-screen flex-col !pb-[calc(env(safe-area-inset-bottom)+24px)]">
         <div className="flex items-center justify-between">
-          <span className="text-[15px] font-bold tracking-tight">Project YBAB</span>
+          <span className="text-[15px] font-bold tracking-tight">Little Bean</span>
           <span className="chip">v{APP_VERSION} · {APP_EDITION}</span>
         </div>
         <div className="relative mx-auto mt-8 flex h-[230px] w-[230px] items-center justify-center">

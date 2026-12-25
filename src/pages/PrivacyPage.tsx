@@ -5,7 +5,7 @@ const sections: [string, string[]][] = [
   ['Who can see it', ['Only the parents in your family workspace (at most two) can read your baby’s records. This is enforced by the database itself (Row Level Security), not just the app.', 'Photos are stored in a private bucket and shown only through short-lived signed links.', 'Beta administrators see only aggregate counts and feedback you choose to send — never your baby’s records, journal or photos.']],
   ['What we don’t do', ['No advertising, no third-party analytics or behavioral tracking.', 'No selling or sharing of data.', 'No sending your baby’s information to AI services.']],
   ['Your controls', ['Export everything as a JSON file from Family settings at any time.', 'Leave the family (co-parent) or delete the whole family workspace (owner).', 'Delete your account entirely; this removes your sign-in and profile.']],
-  ['Medical information', ['Project YBAB is educational only and is not medical advice. It does not diagnose and cannot rule out illness. Contact your pediatrician with concerns; in an emergency call 911.']],
+  ['Medical information', ['Little Bean is educational only and is not medical advice. It does not diagnose and cannot rule out illness. Contact your pediatrician with concerns; in an emergency call 911.']],
   ['Terms of use (private beta)', ['This is a private beta offered free of charge to invited families, provided as-is. Features may change. Please report problems with the feedback form. Use synthetic or minimal information if you prefer.']],
 ];
 

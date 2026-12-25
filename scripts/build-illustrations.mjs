@@ -1,4 +1,4 @@
-// Generates the original Project YBAB "Midnight Nursery" SVG illustration set.
+// Generates the original Little Bean "Midnight Nursery" SVG illustration set.
 // All artwork is original (simple geometric construction), pastel palette, soft shading.
 // Run: node scripts/build-illustrations.mjs  → writes src/assets/illustrations/*.svg
 import { writeFileSync, mkdirSync } from 'node:fs';

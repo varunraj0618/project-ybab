@@ -260,7 +260,7 @@ export class SupabaseRepository implements Repository {
 
   async exportAll() {
     const state = await this.load();
-    return { app: 'Project YBAB', version: '5.0', mode: 'cloud', exportedAt: new Date().toISOString(), note: 'Photos are referenced by storage path; download them from the Journal while signed in.', ...state };
+    return { app: 'Little Bean', version: '5.0', mode: 'cloud', exportedAt: new Date().toISOString(), note: 'Photos are referenced by storage path; download them from the Journal while signed in.', ...state };
   }
 
   async deleteFamilyData() {

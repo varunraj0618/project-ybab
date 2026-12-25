@@ -19,7 +19,7 @@ export function TopBar() {
   return (
     <div className="mb-4 flex items-center justify-between">
       <div className="flex items-center gap-2">
-        <span className="text-[15px] font-bold tracking-tight text-ivory">YBAB</span>
+        <span className="text-[15px] font-bold tracking-tight text-ivory">Little Bean</span>
         {mode === 'demo' && <span className="chip !py-0.5 text-honey" style={{ borderColor: '#F6D49E44', background: '#F6D49E14' }}>Demo</span>}
       </div>
       <Link to="/family" aria-label="Profile & family settings" className="glass-pill flex h-11 w-11 items-center justify-center text-[15px] font-semibold text-lavender">

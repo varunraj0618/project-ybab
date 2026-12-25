@@ -284,7 +284,7 @@ export class LocalRepository implements Repository {
 
   async exportAll() {
     const s = this.read();
-    return { app: 'Project YBAB', version: '5.0', mode: 'demo', exportedAt: this.now().toISOString(), ...s.state };
+    return { app: 'Little Bean', version: '5.0', mode: 'demo', exportedAt: this.now().toISOString(), ...s.state };
   }
 
   async deleteFamilyData() { this.reset(); return 'family_deleted'; }

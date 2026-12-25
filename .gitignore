@@ -1,6 +1,14 @@
 node_modules
+dist
+coverage
+*.local
+.env
+.env.*
+!.env.example
 .DS_Store
 *.log
+playwright-report
+test-results
 ios/build
 ios/DerivedData
 ios/**/xcuserdata

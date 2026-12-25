@@ -29,7 +29,7 @@ export function AdminPage() {
   const publish = (e: FormEvent) => { e.preventDefault(); if (!version.trim()) return; void act(async () => { await repo!.adminPublishVersion(version.trim(), notes.trim()); setVersion(''); setNotes(''); }); };
 
   if (allowed === null) return <LoadingScreen />;
-  if (!allowed) return <div className="page"><PageHeader back="/family" title="Admin" /><EmptyState illustration="owl" title="Admins only" body="This area is for the YBAB beta administrator." /></div>;
+  if (!allowed) return <div className="page"><PageHeader back="/family" title="Admin" /><EmptyState illustration="owl" title="Admins only" body="This area is for the Little Bean beta administrator." /></div>;
   if (!data) return <LoadingScreen />;
   const stats = [['Families', data.families], ['Parents', data.parents], ['Babies', data.babies], ['Feedback', data.feedbackCount], ['Events (7d)', data.eventsLast7Days], ['Active families (7d)', data.activeFamiliesLast7Days]] as const;
   return (

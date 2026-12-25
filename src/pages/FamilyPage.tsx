@@ -52,11 +52,11 @@ export function FamilyPage() {
   const createInvite = () => act(async () => { setInvite(await run((r) => r.createInvitation(inviteEmail.trim() || undefined))); });
   const share = async () => {
     if (!invite) return;
-    const text = `Join our family on Project YBAB: ${invite.url}`;
-    if (navigator.share) { try { await navigator.share({ title: 'Project YBAB invitation', text, url: invite.url }); return; } catch { /* fall back to copy */ } }
+    const text = `Join our family on Little Bean: ${invite.url}`;
+    if (navigator.share) { try { await navigator.share({ title: 'Little Bean invitation', text, url: invite.url }); return; } catch { /* fall back to copy */ } }
     await navigator.clipboard?.writeText(invite.url); setMsg('Invitation link copied.');
   };
-  const exportData = () => act(async () => { const data = await run((r) => r.exportAll()); downloadJson(`ybab-export-${new Date().toISOString().slice(0, 10)}.json`, data); }, 'Export downloaded.');
+  const exportData = () => act(async () => { const data = await run((r) => r.exportAll()); downloadJson(`little-bean-export-${new Date().toISOString().slice(0, 10)}.json`, data); }, 'Export downloaded.');
   const switchParent = (id: string) => act(async () => { (repo as LocalRepository).setActingAs(id as typeof DEMO_DAD); await run(async () => undefined); });
 
   const doDelete = () => act(async () => {
@@ -99,7 +99,7 @@ export function FamilyPage() {
 
       <SectionHeader title="Invite your partner" />
       {full ? (
-        <GlassCard className="flex gap-3 !p-4 text-[14px] text-mist"><HeartHandshake className="shrink-0 text-mint" size={20} /> Both parents are here. YBAB families have two parents with equal access.</GlassCard>
+        <GlassCard className="flex gap-3 !p-4 text-[14px] text-mist"><HeartHandshake className="shrink-0 text-mint" size={20} /> Both parents are here. Little Bean families have two parents with equal access.</GlassCard>
       ) : (
         <GlassCard className="space-y-3">
           <p className="text-[14px] text-mist">Your partner joins as a co-parent with equal access to everything for {st.baby.nickname}. Links expire in 72 hours and work once.</p>
@@ -182,7 +182,7 @@ export function FamilyPage() {
           </div>
         </div>
       )}
-      <p className="mt-6 text-center text-[12px] text-mist">Project YBAB · Version {APP_VERSION} · {APP_EDITION} · {mode === 'demo' ? 'Demo mode' : 'Cloud'}</p>
+      <p className="mt-6 text-center text-[12px] text-mist">Little Bean · Version {APP_VERSION} · {APP_EDITION} · {mode === 'demo' ? 'Demo mode' : 'Cloud'}</p>
     </div>
   );
 }

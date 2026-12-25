@@ -1,10 +1,10 @@
-/* Project YBAB service worker — Version 5.0, Family Cloud Edition.
+/* Little Bean service worker — Version 5.0, Family Cloud Edition.
  * Caches ONLY the public, same-origin application shell and static assets
  * (JS/CSS bundles that contain the public educational curriculum, icons, illustrations).
  * It NEVER caches cross-origin requests (Supabase API, Auth, Realtime, Storage / signed photo URLs),
  * so private family records and photographs never enter the Cache Storage.
  */
-const VERSION = 'ybab-v5.0.0-1';
+const VERSION = 'little-bean-v5.0.0-2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg', './icons/apple-touch-icon.png', './icons/icon-192.png'];
 
 self.addEventListener('install', (event) => {

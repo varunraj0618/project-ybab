@@ -53,7 +53,7 @@ export function JournalPage() {
           catch (e) { setError((e as Error).message); } finally { setBusy(false); }
         }} />}
 
-      <SectionHeader title="Timeline" action={<button type="button" className="text-[13px] font-semibold text-lavender" onClick={() => downloadJson(`ybab-memories-${toISODate(new Date())}.json`, entries)}><Download size={14} className="mr-1 inline" />Export</button>} />
+      <SectionHeader title="Timeline" action={<button type="button" className="text-[13px] font-semibold text-lavender" onClick={() => downloadJson(`little-bean-memories-${toISODate(new Date())}.json`, entries)}><Download size={14} className="mr-1 inline" />Export</button>} />
       {entries.length === 0 ? (
         <EmptyState illustration="heart" title="No memories yet" body="Capture a first smile, a coo, or an ordinary Tuesday that felt extraordinary." action={<button className="btn-primary" onClick={() => startNew()}>Add a memory</button>} />
       ) : (

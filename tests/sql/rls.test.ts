@@ -65,7 +65,7 @@ beforeAll(async () => {
 const privateTables = ['baby_profiles', 'developmental_observations', 'activity_completions', 'lesson_completions', 'journal_entries', 'journal_attachments', 'family_activity_events', 'family_members', 'family_invitations', 'feed_logs', 'diaper_logs', 'pump_logs'];
 
 describe('migrations', () => {
-  it('apply cleanly in order', () => { expect(migrations.length).toBe(10); expect(famA).toBeTruthy(); expect(famB).toBeTruthy(); });
+  it('apply cleanly in order', () => { expect(migrations.length).toBe(11); expect(famA).toBeTruthy(); expect(famB).toBeTruthy(); });
   it('seed public curriculum', async () => {
     await as(null);
     expect(await count('select count(*)::int as n from public.curriculum_weeks')).toBeGreaterThan(0);

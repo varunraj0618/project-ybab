@@ -302,7 +302,7 @@ export const lessons: ParentingLesson[] = [
       'Your observations matter. Notes on feeding, sleep, diapers and new skills help the visit go well.',
     ],
     guidance: [
-      'Write your questions down before the visit (YBAB’s Developmental Passport can help).',
+      'Write your questions down before the visit (Little Bean’s Developmental Passport can help).',
       'Share any concerns — including loss of skills — and ask about developmental screening.',
       'Bring the diaper bag, a change of clothes and something to feed.',
     ],
