@@ -74,5 +74,23 @@ struct YBABAppShortcuts: AppShortcutsProvider {
             shortTitle: "Log solids",
             systemImageName: "carrot.fill"
         )
+        AppShortcut(
+            intent: StartTummyTimeIntent(),
+            phrases: [
+                "Start tummy time in \(.applicationName)",
+                "Start tummy time timer in \(.applicationName)",
+            ],
+            shortTitle: "Start tummy time",
+            systemImageName: "figure.child"
+        )
+        AppShortcut(
+            intent: LogActivityIntent(),
+            phrases: [
+                "Log an activity in \(.applicationName)",
+                "Log \(\.$activityType) in \(.applicationName)",
+            ],
+            shortTitle: "Log activity",
+            systemImageName: "figure.walk"
+        )
     }
 }

@@ -133,6 +133,21 @@ final class SupabaseAPI {
         return try decoder.decode([SleepLog].self, from: data)
     }
 
+    func growth(token: String, familyId: UUID) async throws -> [GrowthLog] {
+        let data = try await send(try request("/rest/v1/growth_logs?family_id=eq.\(familyId.uuidString)&select=*&order=measured_at.desc&limit=500", token: token))
+        return try decoder.decode([GrowthLog].self, from: data)
+    }
+
+    func activities(token: String, familyId: UUID) async throws -> [ActivityLog] {
+        let data = try await send(try request("/rest/v1/activity_logs?family_id=eq.\(familyId.uuidString)&select=*&order=started_at.desc&limit=500", token: token))
+        return try decoder.decode([ActivityLog].self, from: data)
+    }
+
+    func health(token: String, familyId: UUID) async throws -> [HealthLog] {
+        let data = try await send(try request("/rest/v1/health_logs?family_id=eq.\(familyId.uuidString)&select=*&order=logged_at.desc&limit=500", token: token))
+        return try decoder.decode([HealthLog].self, from: data)
+    }
+
     func observations(token: String, familyId: UUID) async throws -> [Observation] {
         let data = try await send(try request("/rest/v1/developmental_observations?family_id=eq.\(familyId.uuidString)&select=*", token: token))
         return try decoder.decode([Observation].self, from: data)
@@ -203,6 +218,30 @@ final class SupabaseAPI {
     }
     func updateSleep(token: String, id: UUID, sleep: [String: Any]) async throws { try await patch("sleep_logs", token: token, id: id, row: sleep) }
     func deleteSleep(token: String, id: UUID) async throws { try await delete("sleep_logs", token: token, id: id) }
+
+    func insertGrowth(token: String, familyId: UUID, babyId: UUID, growth: [String: Any]) async throws {
+        try await insert("growth_logs", token: token, familyId: familyId, babyId: babyId, row: growth)
+    }
+    func updateGrowth(token: String, id: UUID, growth: [String: Any]) async throws { try await patch("growth_logs", token: token, id: id, row: growth) }
+    func deleteGrowth(token: String, id: UUID) async throws { try await delete("growth_logs", token: token, id: id) }
+
+    func insertActivity(token: String, familyId: UUID, babyId: UUID, activity: [String: Any]) async throws -> UUID? {
+        var next = activity
+        next["family_id"] = familyId.uuidString
+        next["baby_id"] = babyId.uuidString
+        let body = try JSONSerialization.data(withJSONObject: next)
+        let data = try await send(try request("/rest/v1/activity_logs", method: "POST", token: token, body: body, extra: ["Prefer": "return=representation"]))
+        struct Created: Codable { var id: UUID }
+        return try? decoder.decode([Created].self, from: data).first?.id
+    }
+    func updateActivity(token: String, id: UUID, activity: [String: Any]) async throws { try await patch("activity_logs", token: token, id: id, row: activity) }
+    func deleteActivity(token: String, id: UUID) async throws { try await delete("activity_logs", token: token, id: id) }
+
+    func insertHealth(token: String, familyId: UUID, babyId: UUID, health: [String: Any]) async throws {
+        try await insert("health_logs", token: token, familyId: familyId, babyId: babyId, row: health)
+    }
+    func updateHealth(token: String, id: UUID, health: [String: Any]) async throws { try await patch("health_logs", token: token, id: id, row: health) }
+    func deleteHealth(token: String, id: UUID) async throws { try await delete("health_logs", token: token, id: id) }
 
     func upsertObservation(token: String, familyId: UUID, babyId: UUID, skillId: String, status: String, notes: String, observedOn: String?) async throws {
         var row: [String: Any] = [

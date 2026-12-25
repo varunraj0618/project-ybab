@@ -16,4 +16,7 @@ enum YBABTheme {
     static let diaper = Color(red: 240 / 255, green: 211 / 255, blue: 106 / 255)
     static let sleep = Color(red: 99 / 255, green: 122 / 255, blue: 232 / 255)
     static let solids = Color(red: 52 / 255, green: 196 / 255, blue: 168 / 255)
+    static let growth = Color(red: 126 / 255, green: 196 / 255, blue: 232 / 255)
+    static let activity = Color(red: 232 / 255, green: 156 / 255, blue: 112 / 255)
+    static let health = Color(red: 232 / 255, green: 132 / 255, blue: 156 / 255)
 }

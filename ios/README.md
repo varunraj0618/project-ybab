@@ -8,9 +8,13 @@ Preset pills on the Live Activity (`+60 mL` / `+90 mL` / `+120 mL`, or `+2 oz` /
 
 In the app, breast-milk bottles, formula bottles, and pump left/right/total volumes use a slider (0–300 mL in 5 mL steps, or 0–10 oz in 0.5 oz steps) plus the same quick-tap presets. Tapping a preset snaps the slider and highlights that pill.
 
-Siri and the Shortcuts app can log without opening Little Bean, for example “Hey Siri, log a feed in Little Bean”, “log breastmilk in Little Bean”, “start a right feed in Little Bean”, “finish feed in Little Bean”, “log a wet diaper in Little Bean”, “log a pump session in Little Bean”, “start sleep in Little Bean”, “end sleep in Little Bean”, and “log a solid meal in Little Bean”. If a phrase leaves out amount, milk type, side, unit, or food, Siri asks a follow-up. App Intents need no Siri entitlement.
+Siri and the Shortcuts app can log without opening Little Bean, for example “Hey Siri, log a feed in Little Bean”, “log breastmilk in Little Bean”, “start a right feed in Little Bean”, “finish feed in Little Bean”, “log a wet diaper in Little Bean”, “log a pump session in Little Bean”, “start sleep in Little Bean”, “end sleep in Little Bean”, “log a solid meal in Little Bean”, “start tummy time in Little Bean”, and “log an activity in Little Bean”. If a phrase leaves out amount, milk type, side, unit, food, or activity, Siri asks a follow-up. App Intents need no Siri entitlement.
 
 Tracker also logs solids from a 100 First Foods library, tracks Top 9 allergen exposures, and predicts the next ideal nap window from the baby’s date of birth. These wake windows are educational only.
+
+WHO growth charts cover weight, length, and head circumference from birth to 24 months, with lb/oz or kg and inches or centimetres. Tummy time has a daily minute goal plus bath, story time, outdoor walk, skin-to-skin, and play timers. Health logs cover Vitamin D, medicine, temperature (°F / °C, with a fever highlight at 100.4°F / 38.0°C), a CDC infant vaccine checklist, and a 20-tooth teething map. Optional local reminders for Vitamin D, the next feed, and the next ideal nap window use on-device notifications only.
+
+Siri can also start tummy time and log an activity, for example “Hey Siri, start tummy time in Little Bean”.
 
 The app is universal (`TARGETED_DEVICE_FAMILY = 1,2`), supports portrait and landscape, and adapts with size classes so iPhone Duo’s unfolded inner display opens edge-to-edge.
 

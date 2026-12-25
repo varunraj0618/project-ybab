@@ -1,7 +1,7 @@
 import Foundation
 
 enum PendingLogKind: String, Codable {
-    case feed, diaper, pump, solid, sleep
+    case feed, diaper, pump, solid, sleep, activity
 }
 
 struct PendingTrackerLog: Codable, Identifiable, Equatable {
@@ -34,6 +34,8 @@ struct PendingTrackerLog: Codable, Identifiable, Equatable {
     var quality: String? = nil
     var sleepLogId: UUID? = nil
     var durationMinutes: Int? = nil
+    var activityType: String? = nil
+    var activityLogId: UUID? = nil
 
     static func feed(
         type: FeedType,
@@ -185,6 +187,37 @@ struct PendingTrackerLog: Codable, Identifiable, Equatable {
             durationMinutes: endedAt.map { max(0, Int($0.timeIntervalSince(startedAt) / 60.0)) }
         )
     }
+
+    static func activity(
+        startedAt: Date,
+        endedAt: Date?,
+        activityType: String,
+        notes: String,
+        activityLogId: UUID? = nil,
+        uploaded: Bool = false
+    ) -> PendingTrackerLog {
+        let rowId = activityLogId ?? UUID()
+        return PendingTrackerLog(
+            id: rowId,
+            kind: .activity,
+            createdAt: Date(),
+            feedType: nil,
+            quantityMl: nil,
+            startedAt: startedAt,
+            endedAt: endedAt,
+            durationSeconds: endedAt.map { Int($0.timeIntervalSince(startedAt)) },
+            diaperType: nil,
+            changedAt: nil,
+            leftMl: nil,
+            rightMl: nil,
+            totalMl: nil,
+            notes: notes,
+            uploaded: uploaded,
+            durationMinutes: endedAt.map { max(0, Int($0.timeIntervalSince(startedAt) / 60.0)) },
+            activityType: activityType,
+            activityLogId: rowId
+        )
+    }
 }
 
 enum PendingLogQueue {
@@ -240,6 +273,9 @@ enum TrackerRuntimeStore {
     static let activeSleepStartKey = "ybab.runtime.activeSleepStart"
     static let activeSleepTypeKey = "ybab.runtime.activeSleepType"
     static let activeSleepIdKey = "ybab.runtime.activeSleepId"
+    static let activeActivityStartKey = "ybab.runtime.activeActivityStart"
+    static let activeActivityTypeKey = "ybab.runtime.activeActivityType"
+    static let activeActivityIdKey = "ybab.runtime.activeActivityId"
     static let lastFeedAtKey = "ybab.runtime.lastFeedAt"
     static let lastFeedTypeKey = "ybab.runtime.lastFeedType"
     static let lastFeedDetailKey = "ybab.runtime.lastFeedDetail"
@@ -293,6 +329,24 @@ enum TrackerRuntimeStore {
         let interval = defaults.double(forKey: activeSleepStartKey)
         guard interval > 0, let type = defaults.string(forKey: activeSleepTypeKey), !type.isEmpty else { return nil }
         return (Date(timeIntervalSince1970: interval), type, UUID(uuidString: defaults.string(forKey: activeSleepIdKey) ?? ""))
+    }
+
+    static func persistActiveActivity(start: Date?, type: String?, id: UUID?, defaults: UserDefaults = .standard) {
+        if let start, let type {
+            defaults.set(start.timeIntervalSince1970, forKey: activeActivityStartKey)
+            defaults.set(type, forKey: activeActivityTypeKey)
+            defaults.set(id?.uuidString, forKey: activeActivityIdKey)
+        } else {
+            defaults.removeObject(forKey: activeActivityStartKey)
+            defaults.removeObject(forKey: activeActivityTypeKey)
+            defaults.removeObject(forKey: activeActivityIdKey)
+        }
+    }
+
+    static func activeActivity(defaults: UserDefaults = .standard) -> (start: Date, type: String, id: UUID?)? {
+        let interval = defaults.double(forKey: activeActivityStartKey)
+        guard interval > 0, let type = defaults.string(forKey: activeActivityTypeKey), !type.isEmpty else { return nil }
+        return (Date(timeIntervalSince1970: interval), type, UUID(uuidString: defaults.string(forKey: activeActivityIdKey) ?? ""))
     }
 
     static func persistLastFeed(at date: Date, type: String, detail: String, confirmation: String, defaults: UserDefaults = .standard) {

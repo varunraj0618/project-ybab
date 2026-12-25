@@ -209,6 +209,94 @@ struct SleepLog: Codable, Identifiable, Hashable {
     }
 }
 
+struct GrowthLog: Codable, Identifiable, Hashable {
+    var id: UUID
+    var familyId: UUID
+    var babyId: UUID
+    var loggedBy: UUID?
+    var measuredAt: Date
+    var weightKg: Double?
+    var lengthCm: Double?
+    var headCm: Double?
+    var notes: String
+    var createdAt: Date?
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case familyId = "family_id"
+        case babyId = "baby_id"
+        case loggedBy = "logged_by"
+        case measuredAt = "measured_at"
+        case weightKg = "weight_kg"
+        case lengthCm = "length_cm"
+        case headCm = "head_cm"
+        case notes
+        case createdAt = "created_at"
+    }
+}
+
+struct ActivityLog: Codable, Identifiable, Hashable {
+    var id: UUID
+    var familyId: UUID
+    var babyId: UUID
+    var loggedBy: UUID?
+    var activityType: BabyActivityType
+    var startedAt: Date
+    var endedAt: Date?
+    var durationMinutes: Int?
+    var notes: String
+    var createdAt: Date?
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case familyId = "family_id"
+        case babyId = "baby_id"
+        case loggedBy = "logged_by"
+        case activityType = "activity_type"
+        case startedAt = "started_at"
+        case endedAt = "ended_at"
+        case durationMinutes = "duration_minutes"
+        case notes
+        case createdAt = "created_at"
+    }
+
+    var isActive: Bool { endedAt == nil }
+
+    var resolvedDurationMinutes: Int {
+        ActivityMath.durationMinutes(startedAt: startedAt, endedAt: endedAt, stored: durationMinutes)
+    }
+}
+
+struct HealthLog: Codable, Identifiable, Hashable {
+    var id: UUID
+    var familyId: UUID
+    var babyId: UUID
+    var loggedBy: UUID?
+    var loggedAt: Date
+    var entryType: HealthEntryType
+    var name: String
+    var dosage: String?
+    var temperatureC: Double?
+    var toothCode: String?
+    var notes: String
+    var createdAt: Date?
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case familyId = "family_id"
+        case babyId = "baby_id"
+        case loggedBy = "logged_by"
+        case loggedAt = "logged_at"
+        case entryType = "entry_type"
+        case name
+        case dosage
+        case temperatureC = "temperature_c"
+        case toothCode = "tooth_code"
+        case notes
+        case createdAt = "created_at"
+    }
+}
+
 struct FamilyMembership: Codable {
     var familyId: UUID
     enum CodingKeys: String, CodingKey { case familyId = "family_id" }

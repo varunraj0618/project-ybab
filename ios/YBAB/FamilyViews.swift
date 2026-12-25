@@ -31,6 +31,7 @@ struct FamilyScreen: View {
                         profileCard
                         babyCard
                         settingsCard
+                        ReminderSettingsCard()
                         SiriPresetsCard()
                         privacyCard
                         feedbackCard

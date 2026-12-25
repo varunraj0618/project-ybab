@@ -83,6 +83,10 @@ struct TodayTrackerView: View {
     @State private var showFirstFoods = false
     @State private var showManualSleep = false
     @State private var showEndSleep = false
+    @State private var showGrowthLog = false
+    @State private var showGrowthCharts = false
+    @State private var showManualActivity = false
+    @State private var showHealth = false
 
     var body: some View {
         NavigationStack {
@@ -95,6 +99,9 @@ struct TodayTrackerView: View {
                                 WakeWindowCard()
                                 logActions
                                 SleepTrackerCard(showManual: $showManualSleep, showEndSheet: $showEndSleep)
+                                ActivityTrackerCard(showManual: $showManualActivity)
+                                GrowthTrackerCard(showLogger: $showGrowthLog, showCharts: $showGrowthCharts)
+                                HealthTrackerCard(showHealth: $showHealth)
                                 SolidsTrackerCard(showLogger: $showSolidMeal, showFirstFoods: $showFirstFoods)
                                 AllergenTrackerCard()
                                 SiriPresetsCard()
@@ -114,6 +121,9 @@ struct TodayTrackerView: View {
                             WakeWindowCard()
                             logActions
                             SleepTrackerCard(showManual: $showManualSleep, showEndSheet: $showEndSleep)
+                            ActivityTrackerCard(showManual: $showManualActivity)
+                            GrowthTrackerCard(showLogger: $showGrowthLog, showCharts: $showGrowthCharts)
+                            HealthTrackerCard(showHealth: $showHealth)
                             SolidsTrackerCard(showLogger: $showSolidMeal, showFirstFoods: $showFirstFoods)
                             AllergenTrackerCard()
                             SiriPresetsCard()
@@ -135,6 +145,10 @@ struct TodayTrackerView: View {
             .sheet(isPresented: $showFirstFoods) { FirstFoodsView() }
             .sheet(isPresented: $showManualSleep) { ManualSleepSheet() }
             .sheet(isPresented: $showEndSleep) { EndSleepSheet() }
+            .sheet(isPresented: $showGrowthLog) { GrowthLogSheet() }
+            .sheet(isPresented: $showGrowthCharts) { GrowthChartsView() }
+            .sheet(isPresented: $showManualActivity) { ManualActivitySheet() }
+            .sheet(isPresented: $showHealth) { HealthLogSheet() }
         }
     }
 
@@ -238,6 +252,9 @@ struct TodayTrackerView: View {
         let todaySleeps = store.sleeps.filter { SleepMath.overlapsDay($0, day: Date()) && $0.endedAt != nil }
         let sleepSummary = SleepMath.summary(logs: todaySleeps)
         let solidsSummary = SolidsMath.summary(logs: store.solids, newFoodsSince: Calendar.current.startOfDay(for: Date()))
+        let todayActivities = store.activities.filter { Calendar.current.isDateInToday($0.startedAt) }
+        let activitySummary = ActivityMath.summary(logs: todayActivities)
+        let todayHealth = store.health.filter { Calendar.current.isDateInToday($0.loggedAt) }
         return VStack(alignment: .leading, spacing: 8) {
             Text("Today").font(.headline).foregroundStyle(YBABTheme.ivory)
             AccentGlassCard(accent: YBABTheme.pump) {
@@ -261,6 +278,13 @@ struct TodayTrackerView: View {
                 metric("New foods tried", "\(solidsSummary.newFoodsTried)")
                 metric("Loved", "\(solidsSummary.lovedCount)")
             }
+            AccentGlassCard(accent: YBABTheme.activity) {
+                metric("Tummy time", ActivityMath.formatMinutes(activitySummary.tummyMinutes))
+                metric("Activities", "\(activitySummary.sessionCount)")
+            }
+            AccentGlassCard(accent: YBABTheme.health) {
+                metric("Health logs", "\(todayHealth.count)")
+            }
         }
     }
 
@@ -278,6 +302,9 @@ struct TodayTrackerView: View {
             }
             ForEach(store.solids.prefix(3)) { solid in
                 Text(SolidsMath.detail(for: solid)).foregroundStyle(YBABTheme.ivory).liquidGlassCard()
+            }
+            ForEach(store.activities.prefix(3)) { activity in
+                Text(ActivityMath.detail(for: activity)).foregroundStyle(YBABTheme.ivory).liquidGlassCard()
             }
         }
     }
@@ -472,6 +499,8 @@ struct ReportsScreen: View {
     @State private var showDiapers = true
     @State private var showSleep = true
     @State private var showSolids = true
+    @State private var showActivities = true
+    @State private var showGrowthCharts = false
     @State private var filterOpen = false
 
     var body: some View {
@@ -496,6 +525,7 @@ struct ReportsScreen: View {
                                 filterChip("Diapers", $showDiapers)
                                 filterChip("Sleep", $showSleep)
                                 filterChip("Solids", $showSolids)
+                                filterChip("Play", $showActivities)
                             }
                         }
                         if view != .list { weekStrip }
@@ -519,6 +549,12 @@ struct ReportsScreen: View {
             .ybabScreen()
             .navigationTitle("Reports")
             .refreshable { await store.refresh() }
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Growth") { showGrowthCharts = true }
+                }
+            }
+            .sheet(isPresented: $showGrowthCharts) { GrowthChartsView() }
         }
     }
 
@@ -616,6 +652,26 @@ struct ReportsScreen: View {
                 }
             }
         }
+        if showActivities {
+            AccentGlassCard(accent: YBABTheme.activity) {
+                VStack(spacing: 0) {
+                    metricRow("Tummy time", ActivityMath.formatMinutes(stats.tummyMinutes))
+                    Divider().overlay(Color.white.opacity(0.12))
+                    metricRow("Tummy sessions", "\(stats.tummyCount)")
+                    Divider().overlay(Color.white.opacity(0.12))
+                    metricRow("All activities", "\(stats.activityCount) · \(ActivityMath.formatMinutes(stats.activityMinutes))")
+                }
+            }
+        }
+        if let latest = store.growth.sorted(by: { $0.measuredAt > $1.measuredAt }).first {
+            AccentGlassCard(accent: YBABTheme.growth) {
+                VStack(alignment: .leading, spacing: 8) {
+                    metricRow("Latest growth", GrowthMath.detail(for: latest, weightUnit: store.weightUnit, lengthUnit: store.lengthUnit))
+                    Button("Open WHO growth charts") { showGrowthCharts = true }
+                        .font(.caption.weight(.semibold))
+                }
+            }
+        }
     }
 
     private var dayTimeline: some View {
@@ -644,6 +700,11 @@ struct ReportsScreen: View {
                         if showSolids {
                             ForEach(daySolids.filter { Calendar.current.component(.hour, from: $0.loggedAt) >= hour && Calendar.current.component(.hour, from: $0.loggedAt) < hour + 4 }) { solid in
                                 timelineBar(solid.foodName, YBABTheme.solids)
+                            }
+                        }
+                        if showActivities {
+                            ForEach(dayActivities.filter { Calendar.current.component(.hour, from: $0.startedAt) >= hour && Calendar.current.component(.hour, from: $0.startedAt) < hour + 4 }) { activity in
+                                timelineBar(activity.activityType.shortLabel, YBABTheme.activity)
                             }
                         }
                     }
@@ -706,6 +767,16 @@ struct ReportsScreen: View {
                     .contextMenu { Button("Delete", role: .destructive) { Task { await store.deleteSolid(solid.id) } } }
                 }
             }
+            if showActivities {
+                ForEach(store.activities) { activity in
+                    VStack(alignment: .leading) {
+                        Text(ActivityMath.detail(for: activity)).foregroundStyle(YBABTheme.ivory)
+                        Text(activity.startedAt.formatted()).font(.caption).foregroundStyle(YBABTheme.mist)
+                    }
+                    .liquidGlassCard()
+                    .contextMenu { Button("Delete", role: .destructive) { Task { await store.deleteActivity(activity.id) } } }
+                }
+            }
         }
     }
 
@@ -742,7 +813,8 @@ struct ReportsScreen: View {
     private var dayPumps: [PumpLog] { store.pumps.filter { Calendar.current.isDate($0.startedAt, inSameDayAs: day) } }
     private var daySleeps: [SleepLog] { store.sleeps.filter { SleepMath.overlapsDay($0, day: day) } }
     private var daySolids: [SolidLog] { store.solids.filter { Calendar.current.isDate($0.loggedAt, inSameDayAs: day) } }
-    private var dayStats: DayStats { stats(feeds: dayFeeds, diapers: dayDiapers, pumps: dayPumps, sleeps: daySleeps.filter { $0.endedAt != nil }, solids: daySolids, allSolids: store.solids, solidsSince: Calendar.current.startOfDay(for: day)) }
+    private var dayActivities: [ActivityLog] { store.activities.filter { ActivityMath.overlapsDay($0, day: day) } }
+    private var dayStats: DayStats { stats(feeds: dayFeeds, diapers: dayDiapers, pumps: dayPumps, sleeps: daySleeps.filter { $0.endedAt != nil }, solids: daySolids, allSolids: store.solids, solidsSince: Calendar.current.startOfDay(for: day), activities: dayActivities) }
     private var weekStats: DayStats {
         let start = Calendar.current.date(byAdding: .day, value: -6, to: Calendar.current.startOfDay(for: day)) ?? day
         let end = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: day)) ?? day
@@ -753,13 +825,15 @@ struct ReportsScreen: View {
             sleeps: store.sleeps.filter { $0.startedAt >= start && $0.startedAt < end && $0.endedAt != nil },
             solids: store.solids.filter { $0.loggedAt >= start && $0.loggedAt < end },
             allSolids: store.solids,
-            solidsSince: start
+            solidsSince: start,
+            activities: store.activities.filter { $0.startedAt >= start && $0.startedAt < end }
         )
     }
 
-    private func stats(feeds: [FeedLog], diapers: [DiaperLog], pumps: [PumpLog], sleeps: [SleepLog], solids: [SolidLog], allSolids: [SolidLog], solidsSince: Date) -> DayStats {
+    private func stats(feeds: [FeedLog], diapers: [DiaperLog], pumps: [PumpLog], sleeps: [SleepLog], solids: [SolidLog], allSolids: [SolidLog], solidsSince: Date, activities: [ActivityLog]) -> DayStats {
         let sleep = SleepMath.summary(logs: sleeps)
         let solid = SolidsMath.summary(logs: allSolids, newFoodsSince: solidsSince)
+        let play = ActivityMath.summary(logs: activities)
         return DayStats(
             pumpMl: pumps.map(\.resolvedTotalMl).reduce(0, +),
             pumpCount: pumps.count,
@@ -778,7 +852,11 @@ struct ReportsScreen: View {
             longestSleepMinutes: sleep.longestStretchMinutes,
             solidMeals: solids.count,
             newFoods: solid.newFoodsTried,
-            lovedFoods: solids.filter { $0.preference == .loved }.count
+            lovedFoods: solids.filter { $0.preference == .loved }.count,
+            tummyMinutes: play.tummyMinutes,
+            tummyCount: play.tummyCount,
+            activityMinutes: play.totalMinutes,
+            activityCount: play.sessionCount
         )
     }
 
@@ -816,4 +894,8 @@ private struct DayStats {
     var solidMeals: Int
     var newFoods: Int
     var lovedFoods: Int
+    var tummyMinutes: Int
+    var tummyCount: Int
+    var activityMinutes: Int
+    var activityCount: Int
 }
