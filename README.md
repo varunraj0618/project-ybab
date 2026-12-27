@@ -33,6 +33,10 @@ npm run verify       # typecheck, lint, tests, build, security scan
 
 Every push to `main` deploys to GitHub Pages. See [docs/SETUP.md](docs/SETUP.md), [docs/DEPLOY.md](docs/DEPLOY.md) and [docs/SECURITY.md](docs/SECURITY.md). The web app does not have the solids and sleep trackers yet.
 
+## iPhone app
+
+The current Little Bean for iPhone is in [iphone/](iphone/README.md). The section below is about the older SwiftUI app.
+
 ## iOS app
 
 Open `ios/YBAB.xcodeproj` in Xcode, or sideload the unsigned IPA from GitHub Actions.
@@ -73,7 +77,8 @@ Enable email + password in Supabase Auth. Partners share one family; a new accou
 src/                     web app (React + TypeScript)
 public/                  web icons, manifest, service worker
 tests/                   web unit tests and database access-rule tests
-ios/                     SwiftUI app, Live Activities widget, unit tests, project.yml
+iphone/                  current Little Bean as an iPhone app, see iphone/README.md
+ios/                     older SwiftUI app, Live Activities widget, unit tests, project.yml
 supabase/migrations/     schema, RLS, curriculum seed, tracker tables
 .github/workflows/       web deploy and iOS unsigned IPA workflows
 ```
