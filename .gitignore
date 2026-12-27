@@ -15,3 +15,7 @@ ios/**/xcuserdata
 ios/**/*.xcuserstate
 ios/Config/Config.xcconfig
 *.ipa
+iphone/build
+iphone/shots
+iphone/**/xcuserdata
+little-bean-backup*.json
