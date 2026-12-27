@@ -89,6 +89,8 @@ final class PageTests: XCTestCase {
     func testTappingAnAmountSavesItAndItIsThereNextLaunch() async throws {
         let file = URL.temporaryDirectory.appending(path: "\(UUID().uuidString)/logs.json")
         let web = try await open(LogStore(file: file))
+        // The page enables its buttons one frame after the logs load.
+        try await wait(web, for: "!!document.querySelector('#presetBtns [data-ml=\"90\"][aria-disabled=false]')")
         _ = try await web.evaluateJavaScript("LB.$('presetBtns').querySelector('[data-ml=\"90\"]').click(); true")
         try await wait(web, for: "document.querySelectorAll('#v_today .it').length === 1")
 
