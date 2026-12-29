@@ -1,0 +1,64 @@
+name: Little Bean app for SideStore
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/little-bean-sidestore, main]
+    paths:
+      - 'shell/**'
+      - '.github/workflows/little-bean-sidestore.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Pick the newest Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode*.app | grep -v -i beta | sort -V | tail -n 1)
+          echo "Using $X"; sudo xcode-select -s "$X"; xcodebuild -version
+
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen
+          cd shell && xcodegen generate
+
+      - name: Build unsigned archive
+        env:
+          LB_SUPABASE_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          echo "Server key built in: $([ -n "$LB_SUPABASE_KEY" ] && echo yes || echo no, it comes with the family code)"
+          cd shell
+          set -o pipefail
+          xcodebuild -project LittleBean.xcodeproj -scheme LittleBean -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/LittleBean.xcarchive archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" LB_SUPABASE_KEY="$LB_SUPABASE_KEY" 2>&1 | grep -E "error|warning: .*deprecated|BUILD|ARCHIVE" | head -200
+
+      - name: Sign ad hoc with entitlements and package the IPA
+        run: |
+          cd shell
+          APP=build/LittleBean.xcarchive/Products/Applications/LittleBean.app
+          test -d "$APP"
+          /usr/bin/codesign -f -s - --entitlements Widget/LittleBeanWidget.entitlements "$APP/PlugIns/LittleBeanWidget.appex"
+          /usr/bin/codesign -f -s - --entitlements App/LittleBean.entitlements "$APP"
+          rm -rf build/Payload && mkdir -p build/Payload && cp -R "$APP" build/Payload/
+          (cd build && zip -qry LittleBean.ipa Payload)
+          ls -lh build/LittleBean.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LittleBean-ipa
+          path: shell/build/LittleBean.ipa
+          retention-days: 30
+
+      - name: Publish to the little-bean-latest release for SideStore
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view little-bean-latest >/dev/null 2>&1 || gh release create little-bean-latest --prerelease --target "$GITHUB_SHA" --title "Little Bean app (latest build)" --notes "Install with SideStore."
+          gh release upload little-bean-latest shell/build/LittleBean.ipa --clobber
+          gh release edit little-bean-latest --notes "Install with SideStore. Built from ${GITHUB_SHA} on $(date -u +%Y-%m-%d)."
