@@ -109,6 +109,8 @@ actor LBStore {
     }
 
     func createFamily(_ key: String) async -> Bool { (try? await rpc("lb_create_family", ["p_key": key])) as? Bool == true }
+    /// Swaps a one-time setup code for a key of this iPhone's own on the same family.
+    func claim(_ code: String, key: String) async -> Bool { (try? await rpc("lb_claim", ["p_code": code, "p_key": key])) as? Bool == true }
     /// Checks a family code before using it. The code may carry the server key, which is kept for the check.
     func familyExists(_ code: String) async -> Bool {
         let parts = LBConfig.split(code: code)

@@ -11,6 +11,7 @@ struct FamilyView: View {
     @State private var error = ""
     @State private var copied = false
     @State private var confirmSwitch = false
+    @State private var pending = ""
 
     var body: some View {
         ScrollView {
@@ -27,11 +28,11 @@ struct FamilyView: View {
                     Divider().padding(.vertical, 6)
                     Text("Join a different family").font(.system(.headline, design: .rounded))
                 } else {
-                    Text("Enter the family code from the other parent's iPhone, or start a new family.").font(.system(.body, design: .rounded))
+                    Text("Enter your setup code, or the family code from the other parent's iPhone, or start a new family.").font(.system(.body, design: .rounded))
                 }
-                TextField("Family code", text: $code).font(.system(.body, design: .monospaced)).textInputAutocapitalization(.never).autocorrectionDisabled()
+                TextField("Setup or family code", text: $code).font(.system(.body, design: .monospaced)).textInputAutocapitalization(.never).autocorrectionDisabled()
                     .padding(14).background(Color.lbCard, in: RoundedRectangle(cornerRadius: 18))
-                Button(busy ? "Checking…" : "Join") { Task { await join() } }.buttonStyle(Pill(primary: true)).disabled(busy || LBConfig.split(code: code).family.count < 32)
+                Button(busy ? "Checking…" : "Join") { Task { await join() } }.buttonStyle(Pill(primary: true)).disabled(busy || !(LBConfig.isSetupCode(code) || LBConfig.split(code: code).family.count >= 32))
                 if mode == .start && !LBConfig.supabaseKey.isEmpty {
                     Button("Start a new family") { Task { await start() } }.buttonStyle(Pill(primary: false)).disabled(busy)
                 }
@@ -43,16 +44,23 @@ struct FamilyView: View {
         }
         .background(Color.lbGround.ignoresSafeArea())
         .confirmationDialog("Switch to this family? This iPhone will show that family's logs instead.", isPresented: $confirmSwitch, titleVisibility: .visible) {
-            Button("Switch") { Task { await model.use(key: code); dismiss() } }
+            Button("Switch") { Task { await model.use(key: pending); dismiss() } }
         }
     }
 
     private func join() async {
-        let key = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        let raw = code.trimmingCharacters(in: .whitespacesAndNewlines)
         busy = true; error = ""
-        let ok = await LBStore.shared.familyExists(key)
+        var key: String? = nil
+        if LBConfig.isSetupCode(raw) {
+            let fresh = LBStore.newFamilyKey()
+            if await LBStore.shared.claim(raw, key: fresh) { key = LBConfig.code(family: fresh) }
+        } else if await LBStore.shared.familyExists(raw) {
+            key = raw
+        }
         busy = false
-        guard ok else { error = "That code wasn't found. Check it, and that you're online."; return }
+        guard let key else { error = "That code wasn't found or was already used. Check it, and that you're online."; return }
+        pending = key
         if mode == .manage { confirmSwitch = true } else { await model.use(key: key) }
     }
 

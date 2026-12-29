@@ -28,5 +28,12 @@ enum LBConfig {
         guard let dash = c.firstIndex(of: "-") else { return (c, nil) }
         return (String(c[..<dash]), String(c[c.index(after: dash)...]))
     }
+    /// A setup code is short, like BEAN-7KQ4-M9XP, and is swapped once for this iPhone's own family key.
+    static func isSetupCode(_ code: String) -> Bool {
+        var c = code.uppercased().filter { $0.isLetter || $0.isNumber }
+        if c.hasPrefix("BEAN") { c.removeFirst(4) }
+        let ok = Set("23456789ABCDEFGHJKMNPQRSTUVWXYZ")
+        return c.count == 8 && c.allSatisfy { ok.contains($0) }
+    }
     static func code(family: String) -> String { supabaseKey.isEmpty ? family : family + "-" + supabaseKey }
 }
